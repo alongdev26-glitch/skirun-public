@@ -18,7 +18,7 @@ Arrow keys or WASD to ride, Space to drift, R to restart, C to change camera, Es
 
 ## About this version
 
-This repository holds the code and only the assets that are free to share. The full game also has a detailed rider, clothes, a snowboard model, music and sounds made by other creators. Those files are not included, so the game uses simple stand-ins or leaves them out, and the browser console shows warnings for the missing files.
+This repository holds the code and only the assets that are free to share. The rider, clothes, snowboard and shop podium are original and built entirely in code. The full game also has a detailed rider, music and sounds made by other creators. Those files are not included, so the browser console shows warnings for the missing files.
 
 ## Asset credits
 
