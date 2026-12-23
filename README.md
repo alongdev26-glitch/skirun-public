@@ -29,3 +29,7 @@ All of these are CC0 (public domain):
 - Snow texture and sky: [Poly Haven](https://polyhaven.com)
 
 The page also loads three.js (MIT) from jsDelivr and fonts from Google Fonts.
+
+## License
+
+The code is under the [MIT License](LICENSE). The files in `assets/` were made by the creators listed above and are CC0.
