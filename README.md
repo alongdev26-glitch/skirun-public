@@ -1,0 +1,31 @@
+# SkiRun
+
+A snowboard drift game in the browser, built with three.js. One new track every day, out of ten.
+
+## Run it
+
+The game loads its files over HTTP, so open it through a small local server:
+
+```
+python -m http.server 5178
+```
+
+Then go to http://localhost:5178
+
+## Controls
+
+Arrow keys or WASD to ride, Space to drift, R to restart, C to change camera, Esc for the menu. On a phone, use the on-screen buttons.
+
+## About this version
+
+This repository holds the code and only the assets that are free to share. The full game also has a detailed rider, clothes, a snowboard model, music and sounds made by other creators. Those files are not included, so the game uses simple stand-ins or leaves them out, and the browser console shows warnings for the missing files.
+
+## Asset credits
+
+All of these are CC0 (public domain):
+
+- Trees, rocks and plants: [Quaternius](https://quaternius.com)
+- Holiday props: [Kenney](https://kenney.nl)
+- Snow texture and sky: [Poly Haven](https://polyhaven.com)
+
+The page also loads three.js (MIT) from jsDelivr and fonts from Google Fonts.
