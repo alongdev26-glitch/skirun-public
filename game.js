@@ -496,7 +496,7 @@ async function loadBoard() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; };
   boardMat.map = boardArt(); boardMat.needsUpdate = true;
   BOARD_MODEL = new THREE.Group(); for (const g of [face(.024, true), face(.014, false), edge()]) { const m = new THREE.Mesh(g, boardMat); m.castShadow = true; BOARD_MODEL.add(m); }
-  SK.board.add(BOARD_MODEL); makeBindings(SK.board);
+  boardUV(BOARD_MODEL); SK.board.add(BOARD_MODEL); makeBindings(SK.board);
 }
 function makePole() {
   const g = new THREE.Group();
@@ -599,7 +599,7 @@ function buildRider() {
   const mask = SK.mask = on('head', new THREE.SphereGeometry(.112, 26, 20), M('#ffffff', .9), 0, .1, .012); mask.scale.set(.95, 1.14, 1.04);
   on('head', new THREE.CylinderGeometry(.07, .085, .12, 18), mask.material, 0, 0, 0);
   const patch = (r, p, t, l) => new THREE.SphereGeometry(r, 24, 8, Math.PI / 2 - p, p * 2, t, l);
-  const fr = on('head', patch(.123, 1.0, 1.13, .68), M('#101216', .5, { side: THREE.DoubleSide }), 0, .1, .012), le = on('head', patch(.1265, .9, 1.2, .54), M('#ff9b2f', .12, { metalness: .55, emissive: '#c2410c', emissiveIntensity: .35 }), 0, .1, .012); fr.scale.set(.97, 1.08, 1.05); le.scale.copy(fr.scale);
+  const gs = M('#2f7bff', .6, { side: THREE.DoubleSide }), fr = on('head', patch(.123, 1.0, 1.13, .68), M('#101216', .5, { side: THREE.DoubleSide }), 0, .1, .012), le = on('head', patch(.1265, .9, 1.2, .54), M('#ff9b2f', .12, { metalness: .55, emissive: '#c2410c', emissiveIntensity: .35 }), 0, .1, .012); fr.scale.set(.97, 1.08, 1.05); le.scale.copy(fr.scale);
   const hg = new THREE.SphereGeometry(.142, 30, 22, 0, Math.PI * 2, 0, Math.PI * .6); hg.rotateX(-Math.PI / 2);
   // soft cloth: a drooping point behind, folds, and a skirt that falls on the shoulders
   const cloth = (x, y, z, k = 1) => { const R = .142 * k, b = clamp(-z, 0, 1), low = THREE.MathUtils.smoothstep(-y, .1, .9), f = 1 + .025 * Math.sin(y * 9 + Math.abs(x) * 5) * (b + .3), droop = Math.exp(-((y - .25) ** 2 + x * x * 1.6) * 2.2) * b;
@@ -610,7 +610,7 @@ function buildRider() {
 skin(loft([[1.4, 0, 1.405, -.016, .165, .122], [1.45, 0, 1.45, -.018, .15, .13], [1.5, 0, 1.5, -.014, .125, .122], [1.55, 0, 1.55, -.006, .108, .112]], [['spine_03', 0], ['neck', 1.47]], { n: 14, m: 30, fold: .035, ff: 95 }), jacketMat);
   // goggle strap round the hood, readable from behind
   { const p = [], ix = [], n = 40; for (let i = 0; i <= n; i++) { const a = lerp(-1.86, 1.86, i / n); for (const y of [-.06, .06, .18]) { const r = Math.sqrt(1 - y * y); p.push(...cloth(Math.sin(a) * r, y, -Math.cos(a) * r, 1.022)); } if (i < n) for (const k of [0, 1]) { const q = i * 3 + k; ix.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); } }
-    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setIndex(ix); G.computeVertexNormals(); on('head', G, M('#2f7bff', .6, { side: THREE.DoubleSide }), 0, .095, .004); }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setIndex(ix); G.computeVertexNormals(); const st = on('head', G, gs, 0, .095, .004); SK.gog = { lens: le.material, frame: fr.material, strap: gs, parts: [le, fr, st] }; }
   return g;
 }
 
@@ -1450,6 +1450,8 @@ const SHOP = {
     { id: 'b_lime', name: 'Neon Lime', price: 300, sw: '#b6ff3b', c: '#9bee12', met: .1, r: .4 },
     { id: 'b_chrome', name: 'Chrome', price: 650, sw: 'linear-gradient(135deg,#f4f7fb,#8d98a8 50%,#f4f7fb)', c: '#e6ecf4', met: .95, r: .18 },
     { id: 'b_gold', name: 'Gold', price: 1200, sw: 'linear-gradient(135deg,#ffe58a,#c99a1e 50%,#ffe58a)', c: '#ffb515', met: .85, r: .28 },
+    ...[['topo', 'Contour', 250], ['wave', 'Big Wave', 300], ['glacier', 'Glacier', 350], ['blaze', 'Blaze', 450], ['tiger', 'Tiger', 500], ['aurora', 'Aurora', 650]].map(([a, name, price]) => ({ id: 'b_' + a, name, price, art: a, c: '#ffffff', met: .1, r: .38 })),
+    ...[['moon', 'Full Moon'], ['lava', 'Magma'], ['shards', 'Icebreaker'], ['candy', 'Candy Stripe']].map(([a, name]) => ({ id: 'b_' + a, name, price: 700, art: a, pack: 1, c: '#ffffff', met: .1, r: .38 })),
   ] },
   outfit: { tab: 'OUTFITS', items: [
     { id: 'o_black', sw: 'linear-gradient(135deg,#1a1c22 0 62%,#3d414c 62%)', name: 'Black Ops', price: 0, j: '#1a1c22', m: '#ffffff' },
@@ -1459,6 +1461,20 @@ const SHOP = {
     { id: 'o_hivis', name: 'Hi-Vis', price: 350, j: '#ff8f00', m: '#ffb000' },
     { id: 'o_forest', name: 'Forest', price: 350, j: '#2e5d3a', m: '#3fa35a' },
     { id: 'o_royal', name: 'Royal', price: 500, j: '#5b2a86', m: '#8a45e0' },
+    { id: 'o_night', name: 'Midnight Rider', price: 400, pack: 1, j: '#2a2166', m: '#ffe9a8' },
+    { id: 'o_lava', name: 'Ember', price: 400, pack: 1, j: '#3a1712', m: '#ff5414' },
+    { id: 'o_frost', name: 'Frostbite', price: 400, pack: 1, j: '#5cb8f0', m: '#ffffff' },
+    { id: 'o_candy', name: 'Bubble Pop', price: 400, pack: 1, j: '#ff6fa8', m: '#7fe0d2' },
+  ] },
+  goggle: { tab: 'GOGGLES', items: [
+    { id: 'g_none', name: 'No Goggles', price: 0, none: 1 },
+    { id: 'g_amber', name: 'Amber', price: 0, l: '#ff9b2f', l2: '#d8420c', f: '#14161b', s: '#2f7bff' },
+    { id: 'g_ice', name: 'Ice', price: 120, l: '#7fd4ff', l2: '#2470c4', f: '#f1f6fc', s: '#ffffff' },
+    { id: 'g_rose', name: 'Rose', price: 180, l: '#ff8fbf', l2: '#c22a78', f: '#2a1420', s: '#ff4f93' },
+    { id: 'g_emerald', name: 'Emerald', price: 240, l: '#4be08f', l2: '#0c7a4c', f: '#10231a', s: '#1fae6a' },
+    { id: 'g_violet', name: 'Ultraviolet', price: 350, l: '#a06bff', l2: '#3b1fb0', f: '#17102e', s: '#7b46ff' },
+    { id: 'g_mirror', name: 'Mirror', price: 450, l: '#e8eef6', l2: '#6f7d90', f: '#0f1115', s: '#c9d3e0', mir: 1 },
+    { id: 'g_gold', name: 'Champion Gold', price: 700, l: '#ffd45e', l2: '#b97a08', f: '#1a1408', s: '#ffc531', mir: 1 },
   ] },
   smoke: { tab: 'SMOKE', items: [
     { id: 's_snow', name: 'Snow', price: 0, cols: ['#ffffff', '#eaf2ff', '#d6e6fb'] },
@@ -1468,6 +1484,10 @@ const SHOP = {
     { id: 's_violet', name: 'Violet', price: 350, cols: ['#c9a8ff', '#9d6bff', '#e9dcff'] },
     { id: 's_gold', name: 'Gold Dust', price: 400, cols: ['#ffe08a', '#ffc531', '#fff2c4'] },
     { id: 's_rainbow', name: 'Rainbow', price: 750, rainbow: true },
+    { id: 's_night', name: 'Moon Dust', price: 300, pack: 1, cols: ['#b9aaff', '#6a56d8', '#ffe9a8'] },
+    { id: 's_lava', name: 'Ember', price: 300, pack: 1, cols: ['#ff7a2e', '#ffc12e', '#d2331a'] },
+    { id: 's_frost', name: 'Ice Shards', price: 300, pack: 1, cols: ['#5cc8ff', '#ffffff', '#1f86ff'] },
+    { id: 's_candy', name: 'Cotton Candy', price: 300, pack: 1, cols: ['#ff8fc0', '#9deee2', '#fff4f8'] },
   ] },
   trail: { tab: 'TRAIL', items: [
     { id: 't_soft', name: 'Soft Blue', price: 0, c: '#a9c4e8', o: .35 },
@@ -1484,12 +1504,35 @@ const SHOP = {
     { id: 'f_gold', name: 'Gold Rain', price: 700, sw: 'linear-gradient(180deg,#0a1f3d,#c99a1e 70%,#ffe58a)' },
   ] },
 };
+// shop calendar: deals change at midnight, packs on Sunday
+const shopDay = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const dayEnd = (n = 1) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); };
+const PACKS = [
+  { id: 'p_night', name: 'Night Session', line: 'Ride under a full moon', price: 900, items: { board: 'b_moon', outfit: 'o_night', smoke: 's_night' }, bg: 'linear-gradient(120deg,#120d38,#4b3aa8)' },
+  { id: 'p_lava', name: 'Lava Run', line: 'Too hot for the snow', price: 900, items: { board: 'b_lava', outfit: 'o_lava', smoke: 's_lava' }, bg: 'linear-gradient(120deg,#2b0f0a,#d23c10)' },
+  { id: 'p_frost', name: 'Deep Freeze', line: 'Sharp as new ice', price: 900, items: { board: 'b_shards', outfit: 'o_frost', smoke: 's_frost' }, bg: 'linear-gradient(120deg,#0a3f9c,#5cc8ff)' },
+  { id: 'p_candy', name: 'Candy Slope', line: 'Sweet lines only', price: 900, items: { board: 'b_candy', outfit: 'o_candy', smoke: 's_candy' }, bg: 'linear-gradient(120deg,#b3205f,#ff7fb8)' },
+];
+const weekPack = () => PACKS[Math.floor((shopDay() + 4) / 7) % PACKS.length];
+const weekEnd = () => dayEnd(7 - (shopDay() + 4) % 7);
+let _deals = null;
+function dailyDeals() { // six picks a day: one at half price, the rest 20% off
+  const day = shopDay(); if (_deals && _deals.day === day) return _deals.list;
+  const rnd = mulberry(hashStr('shop|' + day)), all = Object.entries(SHOP).flatMap(([c, v]) => v.items.filter((i) => i.price > 0 && !i.pack).map((it) => ({ c, it })));
+  for (let i = all.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [all[i], all[j]] = [all[j], all[i]]; }
+  const star = all.find((d) => d.it.price >= 400 && (d.c === 'board' || d.c === 'outfit' || d.c === 'goggle')), list = [star], n = { [star.c]: 1 };
+  for (const d of all) { if (list.length >= 6) break; if (d === star || (n[d.c] || 0) >= 2) continue; n[d.c] = (n[d.c] || 0) + 1; list.push(d); }
+  list.forEach((d, i) => { d.off = i ? 20 : 50; d.price = Math.round(d.it.price * (100 - d.off) / 500) * 5; });
+  _deals = { day, list }; return list;
+}
+const dealFor = (it) => dailyDeals().find((d) => d.it === it);
+const priceNow = (it) => { const d = dealFor(it); return d ? d.price : it.price; };
 const RANKS = [[0, 'ROOKIE'], [5000, 'CARVER'], [15000, 'DRIFTER'], [40000, 'SHREDDER'], [80000, 'PRO'], [150000, 'LEGEND'], [300000, 'SNOW KING']];
 const career = () => store.get('career', { pts: 0, runs: 0, bestPts: 0, earned: 0, coins: 0 });
 const rankOf = (pts) => { let i = 0; while (i + 1 < RANKS.length && pts >= RANKS[i + 1][0]) i++; return { i, name: RANKS[i][1], at: RANKS[i][0], next: RANKS[i + 1] || null }; };
 const wallet = () => store.get('wallet', 0);
 const owned = () => new Set(store.get('owned', []));
-const equipped = () => Object.assign({ board: 'b_classic', outfit: 'o_black', smoke: 's_snow', trail: 't_soft', finish: 'f_none' }, store.get('equip', {}));
+const equipped = () => Object.assign({ board: 'b_classic', outfit: 'o_black', goggle: 'g_amber', smoke: 's_snow', trail: 't_soft', finish: 'f_none' }, store.get('equip', {}));
 const shopItem = (cat, id) => SHOP[cat].items.find((x) => x.id === id) || SHOP[cat].items[0];
 let smokeRainbow = false;
 // a bright grey copy of a texture (its drawing kept), so an item's colour shows as that colour and not mixed with the original's
@@ -1505,13 +1548,41 @@ function greyMap(tex, lo = 0.55) {
   x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace;
   _grey.set(tex, t); return t;
 }
-const boardMapFor = (id) => id === 'b_classic' ? boardMat.userData.orig : greyMap(boardMat.userData.orig, 0.5);
+// board graphics, all drawn here. The picture lies flat along the board: x across it, y from tail to nose.
+const BOARD_ART = {
+  topo(x, r) { x.fillStyle = '#12355b'; x.fillRect(0, 0, 256, 1024); x.lineWidth = 5; for (let k = 0; k < 3; k++) { const cx = 60 + r() * 140, cy = 170 + k * 340, q = r() * 6; for (let i = 1; i < 11; i++) { x.strokeStyle = i % 4 ? '#5fd0c5' : '#ffffff'; x.beginPath(); for (let a = 0; a <= 6.3; a += .1) { const d = i * 21 * (1 + .22 * Math.sin(a * 3 + q) + .1 * Math.sin(a * 5 + q)); x.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 1.3); } x.stroke(); } } },
+  wave(x) { x.fillStyle = '#f3e9d2'; x.fillRect(0, 0, 256, 1024); x.fillStyle = '#ff6b4a'; x.beginPath(); x.arc(150, 800, 88, 0, 7); x.fill(); ['#9be3e6', '#3fb8cf', '#1c7fb0', '#12497c', '#0b2550'].forEach((c, i) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, 0); for (let u = 0; u <= 256; u += 8) x.lineTo(u, 700 - i * 135 + Math.sin(u / 40 + i * 1.4) * 42); x.lineTo(256, 0); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 9; x.beginPath(); for (let u = 0; u <= 256; u += 8) x.lineTo(u, 700 - i * 135 + Math.sin(u / 40 + i * 1.4) * 42); x.stroke(); }); },
+  glacier(x, r) { const P = [], cols = ['#e9f7ff', '#bfe6ff', '#86c9f7', '#4a9fe6', '#2470c4', '#d6f0ff']; for (let j = 0; j <= 12; j++) for (let i = 0; i <= 3; i++) P.push([i * 85 + (i % 3 ? (r() - .5) * 60 : 0), j * 85.4 + (j % 12 ? (r() - .5) * 60 : 0)]); for (let j = 0; j < 12; j++) for (let i = 0; i < 3; i++) { const a = P[j * 4 + i], b = P[j * 4 + i + 1], c = P[j * 4 + i + 4], d = P[j * 4 + i + 5]; for (const t of [[a, b, c], [b, d, c]]) { x.fillStyle = x.strokeStyle = cols[r() * 6 | 0]; x.beginPath(); t.forEach((p) => x.lineTo(...p)); x.closePath(); x.fill(); x.stroke(); } } },
+  blaze(x) { x.fillStyle = '#15110f'; x.fillRect(0, 0, 256, 1024); [['#c4161c', 760, 1], ['#ff5a1f', 610, 1.7], ['#ffb31a', 450, 2.3], ['#fff0a8', 270, 3.1]].forEach(([c, h, q]) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, 0); for (let u = 0; u <= 256; u += 4) { const f = Math.abs(Math.sin(u / 256 * Math.PI * 2 + q)); x.lineTo(u, h * (.5 + .5 * f ** 2.4)); } x.lineTo(256, 0); x.fill(); }); },
+  tiger(x, r) { x.fillStyle = '#ff8a1c'; x.fillRect(0, 0, 256, 1024); x.fillStyle = '#ffe2b0'; x.fillRect(104, 0, 48, 1024); x.fillStyle = '#17120f'; for (let i = 0; i < 13; i++) for (const s of [0, 1]) { const y = i * 82 + s * 38, l = 92 + r() * 34, e = s ? 256 : 0, d = s ? -1 : 1; x.beginPath(); x.moveTo(e, y - 24); x.quadraticCurveTo(e + d * l * .6, y - 18, e + d * l, y + 26); x.quadraticCurveTo(e + d * l * .5, y + 14, e, y + 20); x.fill(); } },
+  aurora(x, r) { const g = x.createLinearGradient(0, 0, 0, 1024); g.addColorStop(0, '#0a1030'); g.addColorStop(1, '#132a5c'); x.fillStyle = g; x.fillRect(0, 0, 256, 1024); x.fillStyle = '#fff'; for (let i = 0; i < 90; i++) x.fillRect(r() * 256, r() * 1024, 3, 3); x.globalCompositeOperation = 'lighter'; [['#19e38a', 70], ['#12b7c9', 130], ['#8a4dff', 190]].forEach(([c, b], k) => { for (let w = 60; w > 6; w -= 9) { x.globalAlpha = .17; x.strokeStyle = c; x.lineWidth = w; x.beginPath(); for (let y = 0; y <= 1024; y += 16) x.lineTo(b + Math.sin(y / 130 + k * 1.7) * 52, y); x.stroke(); } }); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; },
+  // weekly packs
+  moon(x, r) { x.fillStyle = '#1a1446'; x.fillRect(0, 0, 256, 1024); x.fillStyle = '#cfc4ff'; for (let i = 0; i < 70; i++) x.fillRect(r() * 256, r() * 1024, 4, 4); x.fillStyle = '#ffe9a8'; x.beginPath(); x.arc(128, 760, 92, 0, 7); x.fill(); x.fillStyle = '#e8c96e'; for (const [a, b, c] of [[100, 790, 20], [160, 740, 15], [130, 715, 10]]) { x.beginPath(); x.arc(a, b, c, 0, 7); x.fill(); } [['#4b3aa8', 560], ['#30237a', 420], ['#0e0a2c', 270]].forEach(([c, h], i) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, h - 70); x.lineTo(60 + i * 25, h); x.lineTo(130, h - 110); x.lineTo(200 - i * 20, h - 10); x.lineTo(256, h - 90); x.lineTo(256, 0); x.fill(); }); },
+  lava(x, r) { x.fillStyle = '#ff5414'; x.fillRect(0, 0, 256, 1024); x.fillStyle = '#ffc12e'; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(r() * 256, r() * 1024, 50, 0, 7); x.fill(); } for (let j = 0; j < 11; j++) for (let i = 0; i < 3; i++) { const cx = i * 98 + (j % 2 ? 0 : 46), cy = j * 98 + 20; x.fillStyle = (i + j) % 2 ? '#1d1514' : '#2b1d1a'; x.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, d = 43 + r() * 12; x.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); } x.fill(); } },
+  shards(x, r) { x.fillStyle = '#f4fbff'; x.fillRect(0, 0, 256, 1024); for (let i = 0; i < 26; i++) { const s = i % 2, y = i * 41, l = 90 + r() * 90, e = s ? 256 : 0, d = s ? -1 : 1; x.fillStyle = ['#0f7bff', '#5cc8ff', '#0a3f9c', '#a9e4ff'][i % 4]; x.beginPath(); x.moveTo(e, y - 26); x.lineTo(e + d * l, y + 34); x.lineTo(e, y + 22); x.fill(); } },
+  candy(x) { x.fillStyle = '#fff4f8'; x.fillRect(0, 0, 256, 1024); x.save(); x.rotate(-.6); for (let i = -8; i < 26; i++) { x.fillStyle = i % 2 ? '#ff4f93' : '#7fe0d2'; x.fillRect(-900, i * 84, 1500, i % 2 ? 44 : 14); } x.restore(); },
+};
+const _art = {};
+function artTex(id) {
+  if (_art[id]) return _art[id];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 1024; BOARD_ART[id](c.getContext('2d'), mulberry(hashStr(id)));
+  const t = new THREE.CanvasTexture(c); t.channel = 1; t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; return _art[id] = t;
+}
+// second set of texture coordinates: the graphic laid flat along the board
+function boardUV(model) {
+  model.updateMatrixWorld(true); const inv = model.matrixWorld.clone().invert(), box = new THREE.Box3(), v = new THREE.Vector3(), list = [];
+  model.traverse((o) => { if (o.isMesh) { const m = inv.clone().multiply(o.matrixWorld), p = o.geometry.attributes.position; list.push([o.geometry, m]); for (let i = 0; i < p.count; i++) box.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m)); } });
+  const s = box.getSize(new THREE.Vector3());
+  for (const [g, m] of list) { const p = g.attributes.position, u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); u[i * 2] = (v.x - box.min.x) / s.x; u[i * 2 + 1] = 1 - (v.z - box.min.z) / s.z; } g.setAttribute('uv1', new THREE.BufferAttribute(u, 2)); }
+}
+const boardMapFor = (id) => BOARD_ART[id.slice(2)] ? artTex(id.slice(2)) : id === 'b_classic' ? boardMat.userData.orig : greyMap(boardMat.userData.orig, 0.5);
 function applyLook(e = equipped(), preview = false) {
   const b = shopItem('board', e.board), o = shopItem('outfit', e.outfit), sm = shopItem('smoke', e.smoke), tr = shopItem('trail', e.trail);
   if (S.golden && !preview) { boardMat.color.set('#ffb515'); boardMat.metalness = .85; boardMat.roughness = .3; }
   else { boardMat.color.set(b.c); boardMat.metalness = b.met; boardMat.roughness = b.r; }
-  boardMat.userData.orig ||= boardMat.map; if (boardMat.map) boardMat.map = boardMapFor(S.golden && !preview ? 'b_gold' : b.id);
+  boardMat.userData.orig ||= boardMat.map; if (boardMat.map) { const ch = boardMat.map.channel; boardMat.map = boardMapFor(S.golden && !preview ? 'b_gold' : b.id); if (boardMat.map.channel !== ch) boardMat.needsUpdate = true; }
   jacketMat.color.set(o.j);
+  if (SK.gog) { const q = shopItem('goggle', e.goggle), G = SK.gog; for (const m of G.parts) m.visible = !q.none; if (!q.none) { G.lens.color.set(q.l); G.lens.metalness = q.mir ? .95 : .6; G.lens.emissive.set(q.l2); G.lens.emissiveIntensity = q.mir ? .12 : .35; G.frame.color.set(q.f); G.strap.color.set(q.s); } }
   if (SK.mask) { const mm = SK.mask.material; mm.userData.orig ||= mm.map; mm.map = o.id === 'o_black' ? mm.userData.orig : greyMap(mm.userData.orig, 0.6); mm.color.set(o.m); }
   smokeRainbow = !!sm.rainbow; if (sm.cols) sm.cols.forEach((c, i) => SMOKE_COLS[i].set(c));
   trail.mesh.material.color.set(tr.c); trail.mesh.material.opacity = tr.o;
@@ -1976,6 +2047,15 @@ function turnArrow(sp) {
   $('turnHead').setAttribute('transform', `translate(${(60 + ex * sc).toFixed(1)} ${(108 - ey * sc).toFixed(1)}) rotate(${ang.toFixed(1)})`);
   $('turn').classList.toggle('sharp', maxK > 1 / 22);
 }
+// riding against the course: warn after a moment, clear as soon as the rider points the right way again
+function wrongWay(dt) {
+  const i = S.ti, face = Math.sin(S.th) * C.TX[i] + Math.cos(S.th) * C.TZ[i], go = S.vx * C.TX[i] + S.vz * C.TZ[i];
+  const bad = S.mode === 'run' && S.crashT <= 0 && !S.air && face < -0.2 && go < 0.5; // a wide drift still moves forward, so it never counts
+  S.wrongT = bad ? (S.wrongT || 0) + dt : 0;
+  const on = S.wrongT > 0.6; if (on === !!S.wrongOn) return;
+  S.wrongOn = on; $('wrongWay').classList.toggle('on', on); $('wrongWay').setAttribute('aria-hidden', String(!on));
+  if (on) { audio.beep(330, .16, 'square', .16); setTimeout(() => audio.beep(247, .22, 'square', .16), 170); }
+}
 function hud(sp) {
   minimap(); driftMeter();
   $('timer').textContent = fmt(S.mode === 'finish' || S.mode === 'results' ? S.total : S.t + S.penalty);
@@ -2135,7 +2215,7 @@ function frame(now) {
   mountains.position.y = (S.mode === 'lift' ? SK.root.position.y : S.y) - 40;
   flakes.position.copy(camera.position); flakes.rotation.y += dt * 0.05;
   const fpos = flakes.geometry.attributes.position; for (let i = 0; i < fpos.count; i++) { let y = fpos.getY(i) - dt * 2.5; if (y < -40) y += 80; fpos.setY(i, y); } fpos.needsUpdate = true;
-  if (S.mode !== 'lift' && S.mode !== 'menu' && C) hud(sp);
+  if (S.mode !== 'lift' && S.mode !== 'menu' && C) { hud(sp); wrongWay(dt); }
   renderer.render(scene, camera);
 }
 
@@ -2218,77 +2298,137 @@ const SHOP_ICONS = {
   outfit: '<svg viewBox="0 0 24 24"><path d="M8 3l4 2 4-2 5 4-3 4-2-1v11H8V10l-2 1-3-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   smoke: '<svg viewBox="0 0 24 24"><path d="M6 18a4 4 0 010-8 5 5 0 019.6-1.5A3.5 3.5 0 1118 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   trail: '<svg viewBox="0 0 24 24"><path d="M3 18c4 0 4-5 8-5s4-6 10-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 21c4 0 5-4 9-4s5-5 9-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/></svg>',
+  goggle: '<svg viewBox="0 0 24 24"><path d="M5 7h14a3 3 0 013 3v3a4 4 0 01-4 4h-2l-2.5-3h-3L8 17H6a4 4 0 01-4-4v-3a3 3 0 013-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   finish: '<svg viewBox="0 0 24 24"><path d="M5 21V4m0 0h13l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
 };
 const SHOP_BLURB = {
   board: 'A fresh finish for your snowboard. You see it on every run, right under your boots.',
   outfit: 'Jacket and ski mask colours for your rider. Stand out on the slope.',
+  goggle: 'Lens, frame and strap for your rider. Try them on and drag to turn.',
   smoke: 'The snow cloud you throw up while drifting turns this colour.',
   trail: 'The line your board carves into the snow, in your colour.',
   finish: 'How the finish line celebrates when you cross it.',
 };
 const ICON_OK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const shopSel = {};
 function itemSwatch(it) {
   return it.sw || (it.j ? `linear-gradient(135deg,${it.j} 0 62%,${it.m} 62%)` : it.rainbow ? 'conic-gradient(#ff5f6d,#ffc531,#25f2a0,#5aa8ff,#b98cff,#ff5f6d)' : it.cols ? `radial-gradient(circle at 35% 40%,${it.cols[0]} 0 30%,${it.cols[1]} 31% 55%,${it.cols[2]} 56%)` : it.c);
 }
-function itemPic(it, big) {
-  if (shopCat === 'board') return BOARD_PICS[it.id] ? `<img class="${big ? '' : 'bpic'}" src="${BOARD_PICS[it.id]}" alt="">` : `<span class="bpic wait"></span>`;
+const gogglePic = (it) => it.none ? '<svg class="gpic" viewBox="0 0 120 70"><path d="M22 20h76a10 10 0 0110 10v14a14 14 0 01-14 14H76L66 46H54L44 58H26a14 14 0 01-14-14V30a10 10 0 0110-10z" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-dasharray="7 6"/></svg>'
+  : `<svg class="gpic" viewBox="0 0 120 70"><defs><linearGradient id="g${it.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="${it.l}"/><stop offset="1" stop-color="${it.l2 || it.l}"/></linearGradient></defs><path d="M0 28h120v16H0z" fill="${it.s}"/><path d="M22 10h76a14 14 0 0114 14v18a18 18 0 01-18 18H78L66 46H54L42 60H26A18 18 0 018 42V24a14 14 0 0114-14z" fill="${it.f}"/><path d="M24 17h72a9 9 0 019 9v15a12 12 0 01-12 12H80L69 39H51L40 53H27a12 12 0 01-12-12V26a9 9 0 019-9z" fill="url(#g${it.id})"/></svg>`;
+const outfitPic = (it) => `<svg class="opic" viewBox="0 0 100 100"><path d="M36 14l14 7 14-7 26 17-13 20-9-6v43H32V45l-9 6-13-20z" fill="${it.j}" stroke="rgba(255,255,255,.75)" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 21v67" stroke="rgba(255,255,255,.5)" stroke-width="2.5"/><circle cx="50" cy="15" r="11" fill="${it.m}" stroke="rgba(255,255,255,.75)" stroke-width="2.5"/></svg>`;
+function itemPic(it, big, cat = shopCat) {
+  if (cat === 'board') return BOARD_PICS[it.id] ? `<img class="${big ? '' : 'bpic'}" src="${BOARD_PICS[it.id]}" alt="">` : `<span class="bpic wait"></span>`;
+  if (cat === 'goggle') return gogglePic(it);
+  if (cat === 'outfit') return outfitPic(it);
   return `<span class="sw" style="background:${itemSwatch(it)}"></span>`;
 }
+// the shop has four rooms: today's deals, the weekly pack, every item, and the rider's own gear
+let shopView = 'today', shopPick = null, gearCat = null;
+const VIEWS = [['today', 'TODAY'], ['week', 'WEEKLY'], ['items', 'ALL ITEMS'], ['gear', 'MY GEAR']];
+const CAT_NAME = { board: 'Board', outfit: 'Outfit', goggle: 'Goggles', smoke: 'Drift smoke', trail: 'Trail', finish: 'Finish' };
+const hasItem = (it, own = owned()) => it.price === 0 || own.has(it.id);
+const coinsTxt = (n) => `<i class="cn"></i>${n.toLocaleString('en-US')}`;
+const leftTxt = (end) => { let s = Math.max(0, Math.floor((end - Date.now()) / 1000)); const d = Math.floor(s / 86400), p = (v) => String(v).padStart(2, '0'); s %= 86400; return (d ? d + 'd ' : '') + p(Math.floor(s / 3600)) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60); };
+function openView(v, cat) {
+  shopView = v; gearCat = null; shopPick = null;
+  if (v === 'today') { const d = dailyDeals()[0]; shopCat = d.c; shopPick = d.it.id; }
+  if (v === 'week') shopCat = 'smoke';
+  if (v === 'items') { shopCat = cat || 'board'; shopPick = equipped()[shopCat]; }
+  if (v === 'gear') shopCat = 'outfit';
+  buildShop(); $('shopGrid').scrollLeft = 0; shopArrows();
+}
+const byPrice = (l) => l.sort((a, b) => a.price - b.price);
+function shopList() { // what the strip shows: [category, item]
+  const own = owned();
+  if (shopView === 'today') return dailyDeals().map((d) => [d.c, d.it]);
+  if (shopView === 'week') return Object.entries(weekPack().items).map(([c, id]) => [c, shopItem(c, id)]);
+  if (shopView === 'gear') return gearCat ? byPrice(SHOP[gearCat].items.filter((i) => hasItem(i, own))).map((i) => [gearCat, i]) : Object.entries(equipped()).filter(([c]) => SHOP[c]).map(([c, id]) => [c, shopItem(c, id)]);
+  return byPrice(SHOP[shopCat].items.filter((i) => !i.pack || own.has(i.id))).map((i) => [shopCat, i]);
+}
 function buildShop() {
-  const own = owned(), eq = equipped(), money = wallet();
+  const own = owned(), eq = equipped(), money = wallet(), wk = weekPack(), wkOwn = Object.values(wk.items).every((id) => own.has(id)), parts = shopView === 'gear' && !gearCat;
   $('walletShop').textContent = money.toLocaleString('en-US');
-  $('shopTabs').innerHTML = Object.entries(SHOP).map(([k, v]) => `<button class="stab${k === shopCat ? ' on' : ''}" role="tab" aria-selected="${k === shopCat}" data-c="${k}">${SHOP_ICONS[k]}<span>${v.tab}</span><span class="n">${v.items.filter((x) => x.price === 0 || own.has(x.id)).length}/${v.items.length}</span></button>`).join('');
-  $('shopTabs').querySelectorAll('.stab').forEach((b) => b.onclick = () => { shopCat = b.dataset.c; audio.beep(900, .04, 'sine', .12); buildShop(); $('shopGrid').scrollLeft = 0; shopArrows(); });
-  const sel = shopSel[shopCat] || eq[shopCat];
-  $('shopGrid').innerHTML = SHOP[shopCat].items.map((it, n) => {
-    const has = it.price === 0 || own.has(it.id), on = eq[shopCat] === it.id, [rn, rc] = RARITY(it.price);
-    const st = on ? '<span class="st on">EQUIPPED</span>' : has ? '<span class="st">OWNED</span>' : `<span class="st buy${money < it.price ? ' poor' : ''}"><i class="cn"></i>${it.price.toLocaleString('en-US')}</span>`;
-    return `<button class="item${shopCat === 'board' ? ' brd' : ''}${it.id === sel ? ' sel' : ''}" style="--r:${rc};--i:${n}" data-id="${it.id}" aria-label="${it.name}, ${rn.toLowerCase()}${on ? ', equipped' : has ? ', owned' : ', ' + it.price + ' coins'}"><span class="tag">${rn}</span>${has ? `<span class="ok">${ICON_OK}</span>` : ''}<span class="pic">${itemPic(it)}</span><b>${it.name}</b>${st}</button>`;
-  }).join('');
-  $('shopGrid').querySelectorAll('.item').forEach((b) => b.onclick = () => { shopSel[shopCat] = b.dataset.id; audio.beep(1100, .03, 'sine', .1); $('shopGrid').querySelectorAll('.item').forEach((x) => x.classList.toggle('sel', x === b)); buildSpot(); });
-  buildSpot();
-  if (shopCat === 'board' && !BOARD_PICS[SHOP.board.items[0].id]) boardPics().then(() => { if (BOARD_PICS[SHOP.board.items[0].id] && shopCat === 'board' && !$('shop').classList.contains('hidden')) { const sl = $('shopGrid').scrollLeft; buildShop(); $('shopGrid').scrollLeft = sl; } });
+  $('shopNav').innerHTML = VIEWS.map(([k, n]) => `<button class="snv${k === shopView ? ' on' : ''}" aria-current="${k === shopView}" data-v="${k}">${n}</button>`).join('');
+  $('shopNav').querySelectorAll('.snv').forEach((b) => b.onclick = () => { audio.beep(900, .04, 'sine', .12); openView(b.dataset.v); });
+  $('shopTabs').classList.toggle('hidden', shopView !== 'items');
+  $('shopTabs').innerHTML = Object.entries(SHOP).map(([k, v]) => { const l = v.items.filter((x) => !x.pack || own.has(x.id)); return `<button class="stab${k === shopCat ? ' on' : ''}" role="tab" aria-selected="${k === shopCat}" data-c="${k}">${SHOP_ICONS[k]}<span>${v.tab}</span><span class="n">${l.filter((x) => hasItem(x, own)).length}/${l.length}</span></button>`; }).join('');
+  $('shopTabs').querySelectorAll('.stab').forEach((b) => b.onclick = () => { audio.beep(900, .04, 'sine', .12); openView('items', b.dataset.c); });
+  // the line above the items
+  const bar = $('shopBar'); bar.className = 'sbar ' + shopView; bar.style.background = shopView === 'today' ? wk.bg : '';
+  bar.innerHTML = shopView === 'today' ? `<button class="wkb" id="wkGo"><span class="wkt">WEEKLY PACK</span><b>${wk.name}</b><span class="wke">${wkOwn ? 'OWNED' : `Ends in <i class="tleft" data-end="${weekEnd()}"></i>`}</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+    : shopView === 'week' ? `<b>${wk.name}</b><span>3 items you only get here · Ends in <i class="tleft" data-end="${weekEnd()}"></i></span>`
+    : shopView === 'gear' ? (gearCat ? `<button class="sback" id="gearBack"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>MY GEAR</button><b>${CAT_NAME[gearCat]}</b>` : '<b>Your setup</b><span>Tap a part to change it</span>') : '';
+  if ($('wkGo')) $('wkGo').onclick = () => { audio.beep(900, .04, 'sine', .12); openView('week'); };
+  if ($('gearBack')) $('gearBack').onclick = () => openView('gear');
+  const list = shopList(), g = $('shopGrid'); g.className = 'sgrid' + (parts ? ' parts' : '') + (shopView === 'week' ? ' pack' : '');
+  g.innerHTML = list.map(([c, it], n) => {
+    const has = hasItem(it, own), on = eq[c] === it.id, [rn, rc] = RARITY(it.price), deal = !has && dealFor(it), price = priceNow(it), mixed = shopView !== 'items';
+    if (parts) return `<button class="part" style="--r:${rc};--i:${n}" data-c="${c}" data-id="${it.id}" aria-label="Change ${CAT_NAME[c].toLowerCase()}, now ${it.name}"><span class="pic">${itemPic(it, false, c)}</span><span class="ptx"><small>${CAT_NAME[c]}</small><b>${it.name}</b></span><svg class="go" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+    const st = shopView === 'week' ? (has ? '<span class="st">OWNED</span>' : '<span class="st">IN THE PACK</span>') : on ? '<span class="st on">EQUIPPED</span>' : has ? '<span class="st">OWNED</span>' : `<span class="st buy${money < price ? ' poor' : ''}">${coinsTxt(price)}${deal ? `<s>${it.price.toLocaleString('en-US')}</s>` : ''}</span>`;
+    return `<button class="item${c === 'board' ? ' brd' : ''}${deal && deal.off === 50 && shopView === 'today' ? ' star' : ''}${it.id === shopPick ? ' sel' : ''}" style="--r:${rc};--i:${n}" data-c="${c}" data-id="${it.id}" aria-label="${it.name}, ${rn.toLowerCase()}${on ? ', equipped' : has ? ', owned' : shopView === 'week' ? ', in the weekly pack' : ', ' + price + ' coins'}"><span class="tag">${mixed ? CAT_NAME[c].toUpperCase() : rn}</span>${has ? `<span class="ok">${ICON_OK}</span>` : deal ? `<span class="off">-${deal.off}%</span>` : ''}<span class="pic">${itemPic(it, false, c)}</span><b>${it.name}</b>${st}</button>`;
+  }).join('') + (shopView === 'gear' && gearCat ? `<button class="item more" id="gearMore" style="--i:${list.length}"><span class="pic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><b>Get more</b><span class="st">SHOP</span></button>` : '');
+  if ($('gearMore')) $('gearMore').onclick = () => openView('items', gearCat);
+  g.querySelectorAll('.part').forEach((b) => b.onclick = () => { audio.beep(1100, .03, 'sine', .1); gearCat = shopCat = b.dataset.c; shopPick = b.dataset.id; buildShop(); g.scrollLeft = 0; shopArrows(); });
+  g.querySelectorAll('.item[data-id]').forEach((b) => b.onclick = () => { shopCat = b.dataset.c; shopPick = b.dataset.id; audio.beep(1100, .03, 'sine', .1); g.querySelectorAll('.item').forEach((x) => x.classList.toggle('sel', x === b)); buildSpot(); });
+  buildSpot(); shopClock();
+  if (list.some(([c]) => c === 'board') && !BOARD_PICS[SHOP.board.items[0].id]) boardPics().then(() => { if (BOARD_PICS[SHOP.board.items[0].id] && !$('shop').classList.contains('hidden')) { const sl = g.scrollLeft; buildShop(); g.querySelectorAll('.item,.part').forEach((x) => x.style.animation = 'none'); g.scrollLeft = sl; } });
   shopArrows();
 }
-// the big showcase of the selected item, with the buy / equip button
+// the big showcase on the left, with the buy / equip button
 function buildSpot() {
-  const own = owned(), eq = equipped(), money = wallet(), id = shopSel[shopCat] || eq[shopCat], it = shopItem(shopCat, id);
-  const has = it.price === 0 || own.has(it.id), on = eq[shopCat] === it.id, [rn, rc] = RARITY(it.price);
-  $('shopSpot').style.setProperty('--sr', rc); $('shop').style.setProperty('--sr', rc);
-  const btn = on ? `<button class="sbuy done" disabled>${ICON_OK}EQUIPPED</button>`
-    : has ? `<button class="sbuy" id="spotBtn">EQUIP</button>`
-    : money >= it.price ? `<button class="sbuy gold" id="spotBtn">BUY<i class="cn"></i>${it.price.toLocaleString('en-US')}</button>`
-    : `<button class="sbuy poor" id="spotBtn">NEED<i class="cn"></i>${(it.price - money).toLocaleString('en-US')} MORE</button>`;
-  $('shopSpot').innerHTML = `<div class="stage"><span class="rays"></span>${STAGE.ready ? '' : itemPic(it, true)}${STAGE.failed ? '' : '<span class="turn">DRAG TO TURN</span>'}</div><span class="rar">${rn}</span><h4>${it.name}</h4><p>${SHOP_BLURB[shopCat]}</p>${btn}`;
-  const b = $('spotBtn'); if (b) b.onclick = () => shopClick(it.id);
-  if (STAGE.on) { const el = STAGE.r.domElement; $('shopSpot').querySelector('.stage').append(el); if (el.dataset.seen) el.style.animation = 'none'; else setTimeout(() => { el.dataset.seen = 1; }, 600); applyLook({ ...eq, [shopCat]: id }, true); } // he tries it on, bought or not
+  const own = owned(), eq = equipped(), money = wallet(), pk = shopView === 'week' ? weekPack() : null, whole = !shopPick, it = whole ? shopItem(shopCat, eq[shopCat]) : shopItem(shopCat, shopPick);
+  let title = it.name, text = SHOP_BLURB[shopCat], tag, col, btn, look = { ...eq, [shopCat]: it.id };
+  [tag, col] = RARITY(it.price);
+  const buy = (n) => money >= n ? `<button class="sbuy gold" id="spotBtn">BUY${coinsTxt(n)}</button>` : `<button class="sbuy poor" id="spotBtn">NEED${coinsTxt(n - money)} MORE</button>`;
+  if (pk) {
+    const has = Object.values(pk.items).every((id) => own.has(id)), on = Object.entries(pk.items).every(([c, id]) => eq[c] === id), sum = Object.entries(pk.items).reduce((a, [c, id]) => a + shopItem(c, id).price, 0);
+    if (whole) { title = pk.name; text = pk.line + '. Board, outfit and drift smoke, together.'; tag = 'WEEKLY PACK'; col = '#ffc531'; look = { ...eq, ...pk.items }; }
+    btn = on ? `<button class="sbuy done" disabled>${ICON_OK}EQUIPPED</button>` : has ? '<button class="sbuy" id="spotBtn">EQUIP ALL</button>' : `<div class="worth">Worth <s>${sum.toLocaleString('en-US')}</s> coins</div>` + buy(pk.price).replace('BUY', 'BUY PACK');
+  } else if (whole) { title = 'Your rider'; tag = rankOf(career().pts).name; text = 'Everything you have on right now.'; look = eq; btn = '<button class="sbuy" id="spotBtn">GO TO THE SHOP</button>'; }
+  else btn = eq[shopCat] === it.id ? `<button class="sbuy done" disabled>${ICON_OK}EQUIPPED</button>` : hasItem(it, own) ? '<button class="sbuy" id="spotBtn">EQUIP</button>' : buy(priceNow(it));
+  $('shopSpot').style.setProperty('--sr', col); $('shop').style.setProperty('--sr', col);
+  $('shopSpot').innerHTML = `<div class="stage"><span class="rays"></span>${STAGE.ready ? '' : itemPic(it, true)}${STAGE.failed ? '' : '<span class="turn">DRAG TO TURN</span>'}</div><span class="rar">${tag}</span><h4>${title}</h4><p>${text}</p>${btn}`;
+  const b = $('spotBtn'); if (b) b.onclick = () => pk ? packClick(pk) : whole ? openView('today') : shopClick(it.id);
+  if (STAGE.on) { const el = STAGE.r.domElement; $('shopSpot').querySelector('.stage').append(el); if (el.dataset.seen) el.style.animation = 'none'; else setTimeout(() => { el.dataset.seen = 1; }, 600); applyLook(look, true); } // he tries it on, bought or not
+}
+function pay(price, ids) { // takes the coins and hands the items over; false when there are not enough
+  if (wallet() < price) { audio.beep(150, .15, 'square', .15); toast('Win ' + (price - wallet()).toLocaleString('en-US') + ' more coins on the slopes', 'small'); return false; }
+  store.set('wallet', wallet() - price); store.set('owned', [...new Set([...owned(), ...ids])]);
+  [880, 1175, 1568].forEach((f, i) => setTimeout(() => audio.beep(f, .1, 'triangle', .25), i * 70));
+  const w = $('walletBox'); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump'); return true;
+}
+function wearItems(o) {
+  store.set('equip', { ...equipped(), ...o }); applyLook();
+  const g = $('shopGrid'), sl = g.scrollLeft; buildShop(); g.querySelectorAll('.item,.part').forEach((x) => x.style.animation = 'none'); g.scrollLeft = sl; shopArrows();
 }
 function shopClick(id) {
-  audio.init();
-  const it = shopItem(shopCat, id), own = owned(), has = it.price === 0 || own.has(id);
-  if (!has) {
-    if (wallet() < it.price) { audio.beep(150, .15, 'square', .15); toast('Win ' + (it.price - wallet()) + ' more coins on the slopes', 'small'); return; }
-    store.set('wallet', wallet() - it.price); own.add(id); store.set('owned', [...own]);
-    [880, 1175, 1568].forEach((f, i) => setTimeout(() => audio.beep(f, .1, 'triangle', .25), i * 70));
-    const w = $('walletBox'); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump');
-  } else audio.beep(1200, .05, 'sine', .2);
-  const e = equipped(); e[shopCat] = id; store.set('equip', e); applyLook(); shopSel[shopCat] = id;
-  const sl = $('shopGrid').scrollLeft; buildShop(); $('shopGrid').querySelectorAll('.item').forEach((x) => x.style.animation = 'none'); $('shopGrid').scrollLeft = sl; shopArrows();
+  audio.init(); const it = shopItem(shopCat, id);
+  if (!hasItem(it)) { if (!pay(priceNow(it), [id])) return; } else audio.beep(1200, .05, 'sine', .2);
+  wearItems({ [shopCat]: id });
 }
+function packClick(pk) {
+  audio.init(); const ids = Object.values(pk.items), own = owned();
+  if (!ids.every((i) => own.has(i))) { if (!pay(pk.price, ids)) return; } else audio.beep(1200, .05, 'sine', .2);
+  shopPick = null; shopCat = 'smoke'; wearItems(pk.items);
+}
+let shopDayShown = shopDay();
+function shopClock() {
+  document.querySelectorAll('#shop .tleft').forEach((e) => { e.textContent = leftTxt(+e.dataset.end); }); $('shopTimer').textContent = leftTxt(dayEnd());
+  if (shopDay() !== shopDayShown) { shopDayShown = shopDay(); if (shopView === 'today' || shopView === 'week') openView(shopView); }
+}
+setInterval(() => { if (!$('shop').classList.contains('hidden')) shopClock(); }, 1000);
 function shopArrows() { const g = $('shopGrid'); $('shopL').classList.toggle('off', g.scrollLeft < 8); $('shopR').classList.toggle('off', g.scrollLeft + g.clientWidth > g.scrollWidth - 8); }
 $('shopGrid').addEventListener('scroll', shopArrows, { passive: true });
 $('shopL').onclick = () => $('shopGrid').scrollBy({ left: -$('shopGrid').clientWidth * 0.8, behavior: 'smooth' });
 $('shopR').onclick = () => $('shopGrid').scrollBy({ left: $('shopGrid').clientWidth * 0.8, behavior: 'smooth' });
-$('shopBtn').onclick = () => { audio.init(); for (const k in shopSel) delete shopSel[k]; showScreen('shop'); buildShop(); requestAnimationFrame(shopArrows); };
+$('shopBtn').onclick = () => { audio.init(); showScreen('shop'); openView('today'); requestAnimationFrame(shopArrows); };
 $('shopClose').onclick = () => openMenu();
 
 // ---- shop stage: the live rider on the podium from the folder, in the snow. Own small renderer, so the panel stays see-through.
 // The rider himself is borrowed from the game scene while the shop is open and handed back when it closes.
 const STAGE = { on: false, ready: false, failed: false, loading: null, yaw: 0, spin: 0, t: 0, a: 0, idle: 9, puffT: 0 };
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const stageMode = () => shopCat === 'smoke' || shopCat === 'trail' ? 'drift' : shopCat === 'board' ? 'board' : 'dance';
+const stageMode = () => shopCat === 'smoke' || shopCat === 'trail' ? 'drift' : shopCat === 'board' ? 'board' : shopCat === 'goggle' ? 'face' : 'dance';
 function loadStage() {
   return STAGE.loading ||= (async () => {
     const [pj, dj, nb, env] = [null, null, null, await import('three/addons/environments/RoomEnvironment.js')];
@@ -2367,12 +2507,12 @@ function stageFrame(dt) {
   const mode = stageMode(), k = CALM ? 0 : 1;
   if (mode !== T.mode) { // new tab: set the stage
     T.mode = mode; T.t = 0; T.a = 0.6; T.yaw = T.spin = 0; SK.rider.position.set(0, 0, 0);
-    T.pod.visible = mode !== 'drift'; T.sm.visible = T.tr.visible = mode === 'drift'; if (T.show) T.show.visible = mode !== 'drift';
+    T.pod.visible = mode !== 'drift'; T.sm.visible = T.tr.visible = mode === 'drift'; if (T.show) T.show.visible = mode !== 'drift' && mode !== 'face';
     SK.board.visible = mode !== 'dance' || !!SK.fallback; for (const q of T.smP) q.life = 0; T.trInit = false;
   }
   T.t += dt; T.idle += dt; if (T.idle > 1.2) T.spin += dt * 0.55 * k;
   const c = getComputedStyle($('shopSpot')).getPropertyValue('--sr').trim(); if (c !== T.tc) { T.tc = c; for (const q of T.tint) q.set(c || '#fff'); }
-  let cx = 0, cy = 1.95, cz = 6.1, ty = 1.32;
+  let cx = 0, cy = 1.95, cz = 6.1, ty = 1.32, tx = 0;
   SK.body.position.set(0, 0, 0);
   if (mode === 'drift') {
     // he keeps sliding round a small circle, nose turned in, throwing snow and carving a line
@@ -2393,12 +2533,13 @@ function stageFrame(dt) {
     const hi = shopCat === 'trail', d = 6.9, el2 = hi ? 0.62 : 0.3; cx = Math.sin(-T.yaw) * d * Math.cos(el2); cz = Math.cos(T.yaw) * d * Math.cos(el2); cy = 0.6 + d * Math.sin(el2); ty = hi ? 0.45 : 0.75;
   } else {
     SK.root.position.set(0, 0.6004 * 1.15, 0); SK.body.rotation.set(0, 0, 0);
-    if (mode === 'dance' && !SK.fallback) { SK.root.rotation.set(0, T.yaw + Math.sin(T.spin * 0.8) * 0.45, 0); applyDance(T.t * k); }
+    if (mode === 'face') { SK.root.rotation.set(0, 0.75 + T.yaw + Math.sin(T.t * 0.7 * k) * 0.35, 0); Object.assign(pose, { sit: 0, crouch: 0.1 + Math.sin(T.t * 1.8) * 0.03 * k, tuck: 0, drift: 0, lean: 0 }); applyPose(dt); SK.bones.head.getWorldPosition(vA); cx = tx = vA.x; ty = vA.y + 0.09; cy = ty + 0.1; cz = 2.15; }
+    else if (mode === 'dance' && !SK.fallback) { SK.root.rotation.set(0, T.yaw + Math.sin(T.spin * 0.8) * 0.45, 0); applyDance(T.t * k); }
     else { SK.root.rotation.set(0, 0.9 + T.yaw + T.spin, 0); Object.assign(pose, { sit: 0, crouch: 0.12 + Math.sin(T.t * 1.8) * 0.05 * k, tuck: 0, drift: 0, lean: 0 }); applyPose(dt); }
     if (T.show) T.show.rotation.y = Math.PI + Math.sin(T.t * 0.9 * k) * 0.55 + (mode === 'board' ? T.yaw : 0);
   }
   // narrow panels step back so nothing is cut off
-  const back = Math.max(1, 1.28 / T.cam.aspect); T.cam.position.set(cx * back, ty + (cy - ty) * back, cz * back); T.cam.lookAt(0, ty, 0);
+  const back = Math.max(1, 1.28 / T.cam.aspect); T.cam.position.set(tx + (cx - tx) * back, ty + (cy - ty) * back, cz * back); T.cam.lookAt(tx, ty, 0);
   const sp = T.snow.geometry.attributes.position; for (let i = 0; i < sp.count; i++) { let y = sp.getY(i) - dt * 0.55; if (y < 0) y += 4.5; sp.setXYZ(i, sp.getX(i) + Math.sin(T.t + i) * dt * 0.1, y, sp.getZ(i)); } sp.needsUpdate = true;
   T.beams.forEach((b, i) => { b.material.opacity = 0.75 + Math.sin(T.t * 1.3 + i * 2) * 0.2 * k; });
   T.r.render(T.sc, T.cam);
@@ -2522,5 +2663,5 @@ if (matchMedia('(pointer:coarse)').matches) {
 })();
 window.claude?.hot?.snapshot?.(() => ({}));
 window.claude?.hot?.ready?.(() => {});
-window.__shop = { STAGE, stageFrame, SHOP, RANKS, applyLook, payRun, celebrate, career, wallet, equipped, audio };
+window.__shop = { STAGE, stageFrame, SHOP, RANKS, applyLook, payRun, celebrate, career, wallet, equipped, audio, openView, dailyDeals, weekPack, PACKS, priceNow, packClick, shopClick };
 window.__game = { pickTrack, TRACKS, ALL_TRACKS, makeCourse, genLoop, mulberry, hashStr, stepPhysics, keys, puff, updateSmoke, get chair() { return playerChair; }, get C() { return C; }, renderer, scene, sun, world, camera, applyPose, placeSkier }; window.__S = S; window.__SK = SK; window.__pose = pose;

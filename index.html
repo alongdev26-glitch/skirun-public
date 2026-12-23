@@ -27,6 +27,12 @@
   .sec{width:56px;height:7px;background:#c9d8ee;border-radius:2px;position:relative}
   .sec i{position:absolute;inset:0;width:0;background:#6f86a8;border-radius:2px}
   .sec.good i{background:var(--green)}.sec.bad i{background:var(--red)}
+  #wrongWay{position:absolute;top:27%;left:50%;display:flex;align-items:center;gap:14px;padding:10px 22px 10px 16px;background:#d9203a;color:#fff;border:3px solid #fff;border-radius:14px;box-shadow:0 10px 30px rgba(8,20,45,.45);direction:ltr;white-space:nowrap;opacity:0;visibility:hidden;transform:translateX(-50%) scale(.85);transition:opacity .15s,transform .2s cubic-bezier(.2,1.6,.4,1),visibility .15s;pointer-events:none;z-index:3}
+  #wrongWay.on{opacity:1;visibility:visible;transform:translateX(-50%) scale(1)}
+  #wrongWay svg{width:46px;height:46px;flex:none}#wrongWay.on svg{animation:wwTurn 1s ease-in-out infinite}
+  #wrongWay b{display:block;font:400 34px/1.05 Anton,Impact,sans-serif;letter-spacing:.5px}#wrongWay span{font:700 14px "Space Mono",monospace;letter-spacing:1px}
+  @keyframes wwTurn{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
+  @media(prefers-reduced-motion:reduce){#wrongWay.on svg{animation:none}}
   #splitMsg{position:absolute;top:128px;left:50%;transform:translateX(-50%);direction:ltr;font:700 20px "Space Mono",monospace;padding:4px 14px;border-radius:3px;opacity:0;transition:opacity .3s}
   #splitMsg.good{background:var(--green);opacity:1}#splitMsg.bad{background:var(--red);opacity:1}#splitMsg.neutral{background:var(--dark);opacity:1}
   #piste{position:absolute;top:16px;right:14px;display:flex;align-items:center;gap:8px;padding:8px 14px;transform:rotate(1.5deg);font-size:20px}
@@ -164,6 +170,37 @@
   @media(max-width:600px){.shopbox{padding:14px;border-radius:16px;gap:12px}.stitle span{font-size:40px}.stitle small{display:none}.wallet{font-size:22px;padding:8px 14px 8px 10px}.sclose{width:40px;height:40px}
     .stab{min-width:0;flex-direction:column;gap:4px;font-size:13px;padding:8px 4px}.stab .n{display:none}.item{flex-basis:150px;padding-top:26px}.item.brd{flex-basis:200px}.item .bpic{width:184px;height:66px}.sw{width:64px;height:64px}.item b{font-size:18px}.sarrow{display:none}}
   @media(prefers-reduced-motion:reduce){.spot .rays,.spot .stage img,.spot .stage .sw,.item{animation:none}}
+  /* shop rooms */
+  .snav{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-bottom:2px solid rgba(255,255,255,.16)}
+  .snv{position:relative;border:0;background:none;color:rgba(255,255,255,.68);font:400 25px/1 Anton,Impact,sans-serif;letter-spacing:.5px;padding:12px 6px 14px;min-height:48px;cursor:pointer;transition:color .2s}
+  .snv:hover{color:#fff}.snv.on{color:#fff}.snv.on:after{content:"";position:absolute;left:12%;right:12%;bottom:-2px;height:5px;border-radius:5px 5px 0 0;background:#5aa8ff}
+  .snv:focus-visible,.part:focus-visible,.wkb:focus-visible,.sback:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+  .stabs.hidden{display:none}
+  .snew{text-align:right;font:500 13px/1.25 Rubik,sans-serif;color:rgba(255,255,255,.78)}.snew b{display:block;font:700 18px "Space Mono",monospace;color:#fff;direction:ltr}
+  .sbar{position:relative;display:flex;align-items:center;gap:14px;border-radius:14px;min-height:0}
+  .sbar.items{display:none}.sbar>b{font:400 28px/1 Anton,Impact,sans-serif;letter-spacing:.5px}.sbar>span{font:500 15px Rubik,sans-serif;color:rgba(255,255,255,.82)}
+  .tleft{font:700 1em "Space Mono",monospace;direction:ltr;white-space:nowrap}
+  .wkb{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;color:#fff;padding:13px 18px;cursor:pointer;text-align:left}
+  .wkb .wkt{font:700 12px/1 "Space Mono",monospace;letter-spacing:1.5px;background:#ffc531;color:#231500;padding:6px 9px;border-radius:6px;white-space:nowrap}
+  .wkb b{font:400 28px/1 Anton,Impact,sans-serif;letter-spacing:.5px;flex:1}.wkb .wke{font:500 15px Rubik,sans-serif}.wkb svg{width:22px;height:22px;flex:none}
+  .sback{display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font:400 18px/1 Anton,Impact,sans-serif;padding:0 14px 0 8px;min-height:44px;cursor:pointer}.sback svg{width:20px;height:20px}
+  .item .off{position:absolute;top:8px;right:8px;font:400 17px/1 Anton,Impact,sans-serif;background:#ffc531;color:#231500;padding:5px 8px;border-radius:7px}
+  .item .st s,.worth s{font:700 12px "Space Mono",monospace;opacity:.7;margin-left:4px}
+  .item.star{background:radial-gradient(90% 60% at 50% 38%,color-mix(in srgb,var(--r) 55%,transparent),transparent 78%),linear-gradient(180deg,rgba(255,197,49,.2),rgba(255,255,255,.03));border-color:rgba(255,197,49,.7)}
+  .item.star .off{font-size:26px;padding:7px 11px}
+  .worth{font:500 15px Rubik,sans-serif;color:rgba(255,255,255,.85)}.worth s{font-size:15px;margin:0}
+  .gpic{width:118px;height:69px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}.opic{width:92px;height:92px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+  .spot .stage .gpic{width:240px;height:140px}.spot .stage .opic{width:200px;height:200px}
+  .item.more{border-style:dashed;border-color:rgba(255,255,255,.4)}.item.more .pic svg{width:54px;height:54px}
+  .sgrid.parts{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-flow:row;grid-auto-columns:auto;overflow:visible;gap:12px;justify-content:stretch}
+  .part{--r:#7fa6d9;display:flex;align-items:center;gap:14px;text-align:left;color:#fff;border-radius:16px;padding:12px 14px;min-height:104px;cursor:pointer;background:linear-gradient(90deg,color-mix(in srgb,var(--r) 24%,transparent),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.14);transition:border-color .2s,background .2s;animation:cardin .4s ease-out both;animation-delay:calc(var(--i) * 45ms)}
+  .part:hover{border-color:var(--r)}.part .pic{flex:0 0 118px;height:80px;display:flex;align-items:center;justify-content:center}.part .bpic{width:118px;height:60px;object-fit:contain}.part .sw{width:62px;height:62px}.part .gpic{width:92px;height:54px}.part .opic{width:76px;height:76px}
+  .ptx{flex:1;min-width:0}.ptx small{display:block;font:500 14px Rubik,sans-serif;color:rgba(255,255,255,.75);margin-bottom:4px}.ptx b{display:block;font:400 25px/1.05 Anton,Impact,sans-serif;letter-spacing:.5px}.part .go{width:20px;height:20px;flex:none;opacity:.7}
+  @media(min-width:861px){.sgrid.pack{grid-template-rows:1fr}.sgrid .item.star{grid-row:span 2}.sgrid .item.star .bpic{width:236px;height:120px}}
+  @media(max-width:1000px){.part .pic{flex-basis:84px}.part .bpic{width:84px}}
+  @media(max-width:600px){.snv{font-size:18px;padding:10px 2px 12px}.snew{font-size:11px}.snew b{font-size:14px}.shead{gap:10px}.shead .stitle span{font-size:32px}.shead .wallet{font-size:19px;padding:7px 11px 7px 8px}.shead .sclose{width:44px;height:44px;flex:none}.item .off{top:28px}.wkb{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;padding:10px 12px}.wkb .wkt{justify-self:start;font-size:10px;padding:4px 6px}.wkb b{grid-area:2/1;font-size:21px}.wkb .wke{grid-area:1/2/3/3}.wkb svg{grid-area:1/3/3/4}.wkb .wke,.wkb svg{align-self:center}.wkb .wke{font-size:13px}.sbar>b{font-size:22px}.sbar>span{font-size:13px}
+    .part{flex-direction:column;align-items:flex-start;gap:6px;padding:10px 12px;position:relative}.part .pic{flex:none;width:100%;height:64px}.part .go{position:absolute;right:10px;top:10px}.ptx b{font-size:20px}.stab{min-width:0}.gpic{width:96px;height:56px}.opic{width:76px;height:76px}}
+  @media(prefers-reduced-motion:reduce){.part{animation:none}}
   #profile .ptab{border-color:#fff;color:#fff}
   .prank{display:flex;gap:16px;align-items:center}
   .pbadge{width:78px;height:78px;flex:none;background:var(--red);color:#fff;font-size:44px;display:flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
@@ -293,6 +330,7 @@
   </div>
   <canvas id="minimap" aria-hidden="true"></canvas>
   <div id="splitMsg"></div>
+  <div id="wrongWay" role="alert" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M35 42V20a11 11 0 0 0-22 0v14"/><path d="M5 27l8 8 8-8"/></svg><div><b>WRONG WAY</b><span>Turn around</span></div></div>
   <div id="piste" class="paper ant"><span id="pbName"></span></div>
   <div id="driftBox" class="paper"><div id="driftTotal">0</div><div id="driftLbl">DRIFT</div></div>
   <div id="toasts"></div>
@@ -334,7 +372,7 @@
     <div class="tracks hidden" id="trackPick"></div>
     <button class="play" id="playBtn"><span>PLAY NOW</span><svg viewBox="0 0 24 24"><path d="M8 3l10 9-10 9" fill="none" stroke="#fff" stroke-width="3.5"/></svg></button>
     <div class="row">
-      <button class="sub darkb" id="shopBtn"><span>SHOP</span><span style="font-family:Rubik;font-size:14px;opacity:.7">Boards, outfits, smoke</span></button>
+      <button class="sub darkb" id="shopBtn"><span>SHOP</span><span style="font-family:Rubik;font-size:14px;opacity:.7">Daily deals + your gear</span></button>
       <button class="sub light" id="profileBtn"><span>PROFILE</span><span style="font-family:Rubik;font-size:14px;opacity:.7">Your rank and stats</span></button>
     </div>
     <div class="row hidden">
@@ -376,9 +414,12 @@
   <div class="shopbox">
     <div class="shead">
       <div class="stitle"><span class="ant">SHOP</span><small>Spend the coins you win on the slopes</small></div>
+      <div class="snew">New deals in<b id="shopTimer">00:00:00</b></div>
       <div class="wallet" id="walletBox"><i class="cn"></i><b id="walletShop">0</b></div>
       <button class="sclose" id="shopClose" aria-label="Back to menu">&#10005;</button>
     </div>
+    <nav class="snav" id="shopNav" aria-label="Shop"></nav>
+    <div class="sbar" id="shopBar"></div>
     <div class="stabs" id="shopTabs" role="tablist"></div>
     <div class="sbody">
       <div class="spot" id="shopSpot"></div>
@@ -434,6 +475,6 @@
   <div class="tpad" id="tg">GAS</div>
 </div>
 <div id="fade"></div>
-<script type="module" src="game.js?v=64"></script>
+<script type="module" src="game.js?v=66"></script>
 </body>
 </html>
