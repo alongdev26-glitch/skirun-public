@@ -1508,17 +1508,17 @@ const SHOP = {
 const shopDay = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 const dayEnd = (n = 1) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); };
 const PACKS = [
-  { id: 'p_night', name: 'Night Session', line: 'Ride under a full moon', price: 900, items: { board: 'b_moon', outfit: 'o_night', smoke: 's_night' }, bg: 'linear-gradient(120deg,#120d38,#4b3aa8)' },
-  { id: 'p_lava', name: 'Lava Run', line: 'Too hot for the snow', price: 900, items: { board: 'b_lava', outfit: 'o_lava', smoke: 's_lava' }, bg: 'linear-gradient(120deg,#2b0f0a,#d23c10)' },
-  { id: 'p_frost', name: 'Deep Freeze', line: 'Sharp as new ice', price: 900, items: { board: 'b_shards', outfit: 'o_frost', smoke: 's_frost' }, bg: 'linear-gradient(120deg,#0a3f9c,#5cc8ff)' },
-  { id: 'p_candy', name: 'Candy Slope', line: 'Sweet lines only', price: 900, items: { board: 'b_candy', outfit: 'o_candy', smoke: 's_candy' }, bg: 'linear-gradient(120deg,#b3205f,#ff7fb8)' },
+  { id: 'p_night', name: 'Night Session', line: 'Ride under a full moon', price: 900, items: { board: 'b_moon', outfit: 'o_night', smoke: 's_night' }, tint: '#8a7bff', bg: 'linear-gradient(120deg,#120d38,#4b3aa8)' },
+  { id: 'p_frost', name: 'Glacier Pack', line: 'Carve the peak', price: 900, items: { board: 'b_shards', outfit: 'o_frost', smoke: 's_frost' }, tint: '#5cc8ff', bg: 'linear-gradient(120deg,#0a3f9c,#5cc8ff)' },
+  { id: 'p_lava', name: 'Lava Run', line: 'Too hot for the snow', price: 900, items: { board: 'b_lava', outfit: 'o_lava', smoke: 's_lava' }, tint: '#ff8a4a', bg: 'linear-gradient(120deg,#2b0f0a,#d23c10)' },
+  { id: 'p_candy', name: 'Candy Slope', line: 'Sweet lines only', price: 900, items: { board: 'b_candy', outfit: 'o_candy', smoke: 's_candy' }, tint: '#ff8fc0', bg: 'linear-gradient(120deg,#b3205f,#ff7fb8)' },
 ];
 const weekPack = () => PACKS[Math.floor((shopDay() + 4) / 7) % PACKS.length];
 const weekEnd = () => dayEnd(7 - (shopDay() + 4) % 7);
 let _deals = null;
 function dailyDeals() { // six picks a day: one at half price, the rest 20% off
   const day = shopDay(); if (_deals && _deals.day === day) return _deals.list;
-  const rnd = mulberry(hashStr('shop|' + day)), all = Object.entries(SHOP).flatMap(([c, v]) => v.items.filter((i) => i.price > 0 && !i.pack).map((it) => ({ c, it })));
+  const rnd = mulberry(hashStr('shop|' + day)), all = Object.entries(SHOP).flatMap(([c, v]) => v.items.filter((i) => i.price > 0 && !i.pack && !i.flag).map((it) => ({ c, it })));
   for (let i = all.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [all[i], all[j]] = [all[j], all[i]]; }
   const star = all.find((d) => d.it.price >= 400 && (d.c === 'board' || d.c === 'outfit' || d.c === 'goggle')), list = [star], n = { [star.c]: 1 };
   for (const d of all) { if (list.length >= 6) break; if (d === star || (n[d.c] || 0) >= 2) continue; n[d.c] = (n[d.c] || 0) + 1; list.push(d); }
@@ -1562,6 +1562,22 @@ const BOARD_ART = {
   shards(x, r) { x.fillStyle = '#f4fbff'; x.fillRect(0, 0, 256, 1024); for (let i = 0; i < 26; i++) { const s = i % 2, y = i * 41, l = 90 + r() * 90, e = s ? 256 : 0, d = s ? -1 : 1; x.fillStyle = ['#0f7bff', '#5cc8ff', '#0a3f9c', '#a9e4ff'][i % 4]; x.beginPath(); x.moveTo(e, y - 26); x.lineTo(e + d * l, y + 34); x.lineTo(e, y + 22); x.fill(); } },
   candy(x) { x.fillStyle = '#fff4f8'; x.fillRect(0, 0, 256, 1024); x.save(); x.rotate(-.6); for (let i = -8; i < 26; i++) { x.fillStyle = i % 2 ? '#ff4f93' : '#7fe0d2'; x.fillRect(-900, i * 84, 1500, i % 2 ? 44 : 14); } x.restore(); },
 };
+// flags painted along the board. Each one is drawn lying down: 1024 long, 256 high.
+const FLAGS = { il: 'Israel', us: 'USA', gb: 'Britain', fr: 'France', it: 'Italy', de: 'Germany', at: 'Austria', ch: 'Switzerland', no: 'Norway', se: 'Sweden', fi: 'Finland', jp: 'Japan' };
+{ const rect = (x, c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); }, bands = (...c) => (x) => c.forEach((k, i) => rect(x, k, 0, i * 256 / c.length, 1024, 256 / c.length + 1)), poles = (...c) => (x) => c.forEach((k, i) => rect(x, k, i * 1024 / 3, 0, 342, 256));
+  const cross = (bg, c, c2) => (x) => { rect(x, bg, 0, 0, 1024, 256); rect(x, c, 330, 0, 92, 256); rect(x, c, 0, 82, 1024, 92); if (c2) { rect(x, c2, 354, 0, 44, 256); rect(x, c2, 0, 106, 1024, 44); } };
+  const star = (x, cx, cy, r, n, k) => { x.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n - Math.PI / 2, q = i % 2 ? r * k : r; x.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } x.closePath(); };
+  const D = {
+    il(x) { rect(x, '#fff', 0, 0, 1024, 256); rect(x, '#0038b8', 0, 26, 1024, 38); rect(x, '#0038b8', 0, 192, 1024, 38); x.strokeStyle = '#0038b8'; x.lineWidth = 9; for (const s of [1, -1]) { x.beginPath(); for (let i = 0; i < 3; i++) { const a = i * 2.0944 - s * Math.PI / 2; x.lineTo(512 + Math.cos(a) * 52, 128 + Math.sin(a) * 52); } x.closePath(); x.stroke(); } },
+    us(x) { for (let i = 0; i < 13; i++) rect(x, i % 2 ? '#fff' : '#b22234', 0, i * 19.7, 1024, 20); rect(x, '#3c3b6e', 0, 0, 430, 138); x.fillStyle = '#fff'; for (let j = 0; j < 5; j++) for (let i = 0; i < 11 - j % 2; i++) { star(x, 24 + i * 38 + (j % 2) * 19, 16 + j * 26, 9, 5, .4); x.fill(); } },
+    gb(x) { rect(x, '#012169', 0, 0, 1024, 256); for (const [c, w] of [['#fff', 52], ['#c8102e', 20]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(0, 0); x.lineTo(1024, 256); x.moveTo(1024, 0); x.lineTo(0, 256); x.stroke(); } rect(x, '#fff', 462, 0, 100, 256); rect(x, '#fff', 0, 86, 1024, 84); rect(x, '#c8102e', 482, 0, 60, 256); rect(x, '#c8102e', 0, 103, 1024, 50); },
+    fr: poles('#0055a4', '#fff', '#ef4135'), it: poles('#009246', '#fff', '#ce2b37'), de: bands('#111', '#dd0000', '#ffce00'), at: bands('#ed2939', '#fff', '#ed2939'),
+    ch(x) { rect(x, '#da291c', 0, 0, 1024, 256); rect(x, '#fff', 488, 48, 48, 160); rect(x, '#fff', 432, 104, 160, 48); },
+    no: cross('#ba0c2f', '#fff', '#00205b'), se: cross('#006aa7', '#fecc02'), fi: cross('#fff', '#003580'),
+    jp(x) { rect(x, '#fff', 0, 0, 1024, 256); x.fillStyle = '#bc002d'; x.beginPath(); x.arc(512, 128, 78, 0, 7); x.fill(); },
+  };
+  const base = SHOP.board.items.find((i) => i.id === 'b_tiger');
+  for (const k in D) { BOARD_ART['fl_' + k] = (x) => { x.save(); x.translate(256, 0); x.rotate(Math.PI / 2); D[k](x); x.restore(); }; SHOP.board.items.push({ ...base, id: 'b_fl_' + k, name: FLAGS[k], price: 250, flag: 1 }); } }
 const _art = {};
 function artTex(id) {
   if (_art[id]) return _art[id];
@@ -2292,7 +2308,7 @@ function boardPics() {
   })().catch((e) => console.warn('board pictures', e));
   return boardPicsBusy;
 }
-const RARITY = (price) => price === 0 ? ['STARTER', '#8fb3e0'] : price < 300 ? ['RARE', '#4aa3ff'] : price < 600 ? ['EPIC', '#b27bff'] : ['LEGENDARY', '#ffc531'];
+const RARITY = (price) => price === 0 ? ['STANDARD', '#8fb3e0'] : price < 300 ? ['RARE', '#4aa3ff'] : price < 600 ? ['EXOTIC', '#38d0f5'] : ['MYTHIC', '#7484ff'];
 const SHOP_ICONS = {
   board: '<svg viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-20 12 12)"/><circle cx="8.5" cy="13.2" r="1.1" fill="currentColor"/><circle cx="15.5" cy="10.8" r="1.1" fill="currentColor"/></svg>',
   outfit: '<svg viewBox="0 0 24 24"><path d="M8 3l4 2 4-2 5 4-3 4-2-1v11H8V10l-2 1-3-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -2322,113 +2338,181 @@ function itemPic(it, big, cat = shopCat) {
   if (cat === 'outfit') return outfitPic(it);
   return `<span class="sw" style="background:${itemSwatch(it)}"></span>`;
 }
-// the shop has four rooms: today's deals, the weekly pack, every item, and the rider's own gear
-let shopView = 'today', shopPick = null, gearCat = null;
-const VIEWS = [['today', 'TODAY'], ['week', 'WEEKLY'], ['items', 'ALL ITEMS'], ['gear', 'MY GEAR']];
-const CAT_NAME = { board: 'Board', outfit: 'Outfit', goggle: 'Goggles', smoke: 'Drift smoke', trail: 'Trail', finish: 'Finish' };
+// the shop, the locker and the crates: rider on stage, a white sheet under him, and a dock at the bottom
+let shopView = 'week', shopPick = null, shopPack = null, gearCat = null, crateSel = 0;
+const SECTIONS = [['week', 'WEEKLY'], ['today', 'TODAY'], ['packs', 'BUNDLES'], ['flags', 'FLAGS'], ['coins', 'COINS']];
+const DOCK = [['week', 'SHOP', '<svg viewBox="0 0 24 24"><path d="M4 11v9h16v-9M3 9l2-5h14l2 5a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'],
+  ['gear', 'LOCKER', '<svg viewBox="0 0 24 24"><circle cx="14" cy="4.500" r="2" fill="currentColor"/><path d="M13 8l-4 3 4 3-1 4M13 8l3 3 3 1M3 17l15 4.500c1.500.4 2.500 0 3-1" fill="none" stroke="currentColor" stroke-width="2"/></svg>'],
+  ['crates', 'CRATES', '<svg viewBox="0 0 24 24"><path d="M4 8v12h16V8M3 4h18v4H3zM9 12h6" fill="none" stroke="currentColor" stroke-width="2"/></svg>']];
+const CAT_NAME = { board: 'Board', outfit: 'Suit', goggle: 'Goggles', smoke: 'Drift smoke', trail: 'Snow trail', finish: 'Finish' };
+const CHEV = '<svg class="go" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+const num = (n) => n.toLocaleString('en-US');
 const hasItem = (it, own = owned()) => it.price === 0 || own.has(it.id);
-const coinsTxt = (n) => `<i class="cn"></i>${n.toLocaleString('en-US')}`;
+const coinsTxt = (n) => `<i class="cn"></i>${num(n)}`;
 const leftTxt = (end) => { let s = Math.max(0, Math.floor((end - Date.now()) / 1000)); const d = Math.floor(s / 86400), p = (v) => String(v).padStart(2, '0'); s %= 86400; return (d ? d + 'd ' : '') + p(Math.floor(s / 3600)) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60); };
-function openView(v, cat) {
-  shopView = v; gearCat = null; shopPick = null;
-  if (v === 'today') { const d = dailyDeals()[0]; shopCat = d.c; shopPick = d.it.id; }
-  if (v === 'week') shopCat = 'smoke';
-  if (v === 'items') { shopCat = cat || 'board'; shopPick = equipped()[shopCat]; }
-  if (v === 'gear') shopCat = 'outfit';
-  buildShop(); $('shopGrid').scrollLeft = 0; shopArrows();
-}
+const tick = (end) => `<i class="tleft" data-end="${end}">${leftTxt(end)}</i>`;
+const packIn = (p) => (PACKS.indexOf(p) - PACKS.indexOf(weekPack()) + PACKS.length) % PACKS.length; // weeks until this pack is on sale
+const packStart = (p) => { const d = new Date(weekEnd()); d.setDate(d.getDate() + (packIn(p) - 1) * 7); return d.getTime(); };
+const hasPack = (p, own = owned()) => Object.values(p.items).every((id) => own.has(id));
+const packWorth = (p) => Object.entries(p.items).reduce((a, [c, id]) => a + shopItem(c, id).price, 0);
 const byPrice = (l) => l.sort((a, b) => a.price - b.price);
-function shopList() { // what the strip shows: [category, item]
-  const own = owned();
-  if (shopView === 'today') return dailyDeals().map((d) => [d.c, d.it]);
-  if (shopView === 'week') return Object.entries(weekPack().items).map(([c, id]) => [c, shopItem(c, id)]);
-  if (shopView === 'gear') return gearCat ? byPrice(SHOP[gearCat].items.filter((i) => hasItem(i, own))).map((i) => [gearCat, i]) : Object.entries(equipped()).filter(([c]) => SHOP[c]).map(([c, id]) => [c, shopItem(c, id)]);
-  return byPrice(SHOP[shopCat].items.filter((i) => !i.pack || own.has(i.id))).map((i) => [shopCat, i]);
+function openView(v, cat) {
+  shopView = v; gearCat = cat || null; shopPick = shopPack = null; shopCat = cat || 'outfit';
+  if (cat) shopPick = equipped()[cat];
+  if (v === 'week' || v === 'packs') { shopPack = weekPack(); shopCat = 'smoke'; }
+  if (v === 'today') { const d = dailyDeals()[0]; shopCat = d.c; shopPick = d.it.id; }
+  if (v === 'flags') { shopCat = 'board'; shopPick = SHOP.board.items.find((i) => i.flag).id; }
+  buildShop(); $('shopGrid').scrollTop = 0; const on = $('shopGrid').querySelector('.pill.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+function itemState(c, it, own, eq) {
+  const price = priceNow(it);
+  return eq[c] === it.id ? '<span class="st on">EQUIPPED</span>' : hasItem(it, own) ? '<span class="st">OWNED</span>' : it.pack ? '<span class="st">IN THE PACK</span>'
+    : `<span class="st buy">${coinsTxt(price)}${price < it.price ? `<s>${num(it.price)}</s>` : ''}</span>`;
+}
+function itemCard(c, it, feat, mixed = true) {
+  const own = owned(), [rn, rc] = RARITY(it.price), deal = !hasItem(it, own) && dealFor(it), st = itemState(c, it, own, equipped());
+  const off = deal ? `<span class="off slb">${deal.off}% OFF</span>` : '', attrs = `style="--r:${rc}" data-c="${c}" data-id="${it.id}"`;
+  if (feat) return `<button class="item feat" ${attrs}><span class="pic">${itemPic(it, false, c)}</span><span class="fx"><span class="slb">${CAT_NAME[c]} · ${rn}</span><b>${it.name}</b>${off}${st}</span></button>`;
+  return `<button class="item" ${attrs}><span class="pic">${itemPic(it, false, c)}</span>${off}<span class="slb">${mixed ? CAT_NAME[c] : rn}</span><b>${it.name}</b>${st}</button>`;
+}
+const PEAKS = '<svg viewBox="0 0 400 224" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 170l70-62 52 40 82-96 74 84 46-36 76 66v58H0z" fill="#fff" opacity=".16"/><path d="M204 52l32 37-20 10-14-12-20 14-12-8z" fill="#fff" opacity=".55"/><path d="M0 200q110-46 210-18t190-14v56H0z" fill="#fff" opacity=".9"/></svg>';
+function packCard(p, small) {
+  const wk = packIn(p) === 0, b = BOARD_PICS[p.items.board], end = wk ? 'ENDS IN ' + tick(weekEnd()) : 'STARTS IN ' + tick(packStart(p));
+  return `<button class="pack${small ? ' sm' : ''}" data-pack="${p.id}"><span class="ban" style="background:${p.bg}">${PEAKS}${small ? '' : `<span class="hs" style="background:${itemSwatch(shopItem('smoke', p.items.smoke))}"></span>`}${b ? `<img src="${b}" alt="">` : ''}
+    <span class="prow"><span><span class="chip2 slb">${wk ? 'WEEKLY PACK' : 'COMING UP'}</span><span class="big">${p.name}</span></span>${small ? '' : '<span class="cb slb"><b>3 ITEMS</b>ONLY IN THIS PACK</span>'}</span>${small ? '' : `<span class="say">${p.line}</span>`}</span>
+    ${small ? '' : `<span class="inc slb">${Object.entries(p.items).map(([c, id]) => `<span>${shopItem(c, id).name} ${CAT_NAME[c]}</span>`).join('<i>•</i>')}</span>`}
+    <span class="pay"><span class="end slb">${end}</span>${small ? '' : `<span class="two"><span class="co">${hasPack(p) ? 'OWNED' : coinsTxt(p.price)}</span><span class="ca"><span class="chip2 slb">COMING SOON</span><span class="slb">REAL MONEY<b>£4.99</b></span></span></span>`}</span></button>`;
+}
+function weekRow() {
+  const p = weekPack(), b = p.items.board;
+  return `<button class="wkb" data-go="week" style="background:${p.bg}"><span class="th">${BOARD_PICS[b] ? `<img src="${BOARD_PICS[b]}" alt="">` : ''}</span><span class="tx"><span class="slb">WEEKLY PACK</span><b>${p.name}</b><span class="slb">${hasPack(p) ? 'OWNED' : 'ENDS IN ' + tick(weekEnd())}</span></span>${CHEV}</button>`;
+}
+const head = (t, r = '') => `<div class="sh"><h2>${t}</h2><span class="slb">${r}</span></div>`;
+const grid = (h) => `<div class="igrid">${h}</div>`;
+// ---- crates: a board and a bonus item, bought with coins. The odds below are the ones really used, and they are shown to the player.
+const TIERS = ['RARE', 'EXOTIC', 'MYTHIC'];
+const CRATES = [{ name: 'RARE', price: 500, odds: [95, 4.5, .5], sub: '2 ITEMS · RARE OR BETTER' }, { name: 'EXOTIC', price: 1050, odds: [0, 95, 5], sub: '2 ITEMS · EXOTIC OR BETTER' }, { name: 'MYTHIC', price: 1995, odds: [0, 0, 100], sub: '2 ITEMS · MYTHIC' }];
+const tierOf = (it) => TIERS.indexOf(RARITY(it.price)[0]);
+const cratePool = (t, board) => Object.entries(SHOP).filter(([c]) => (c === 'board') === board).flatMap(([c, v]) => v.items.filter((i) => i.price > 0 && !i.pack && !i.flag && tierOf(i) === t).map((it) => [c, it]));
+const rollTier = (odds) => { let r = Math.random() * 100; for (let i = 0; i < 3; i++) if ((r -= odds[i]) < 0) return i; return odds.findLastIndex((o) => o > 0); };
+const CRATE_COLS = [['#1565c0', '#0d4b94', '#f5f9ff'], ['#38bdf8', '#0284c7', '#f5fdff'], ['#31449c', '#1b2563', '#d5ddf0']];
+const cratePic = (i) => { const [a, b, w] = CRATE_COLS[i]; return `<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M8 20l30-10 34 8-30 11z" fill="${w}"/><path d="M8 20l34 9v27L8 45z" fill="${a}"/><path d="M42 29l30-11v26L42 56z" fill="${b}"/><path d="M8 28l34 9v7L8 35z" fill="${w}"/><path d="M42 37l30-11v7L42 44z" fill="${w}" opacity=".85"/><path d="M8 20l34 9 30-11M42 29v27" stroke="#0a1628" stroke-width="1.500" fill="none"/><path d="M22 27l4 1v6l-4-1z" fill="#0a1628"/></svg>`; };
+function openCrate(i) {
+  audio.init(); const c = CRATES[i]; crateSel = i; if (!pay(c.price, [])) { openView('coins'); return; }
+  let back = 0; const won = [true, false].map((board) => { // something new if there is any left in that tier; otherwise half its price comes back
+    const t = rollTier(c.odds), own = owned(), all = cratePool(t, board), fresh = all.filter(([, it]) => !own.has(it.id)), l = fresh.length ? fresh : all, [cat, it] = l[Math.random() * l.length | 0];
+    if (fresh.length) store.set('owned', [...own, it.id]); else back += Math.round(it.price / 2);
+    return { cat, it, dup: !fresh.length };
+  });
+  if (back) store.set('wallet', wallet() + back);
+  buildShop(); STAGE.shake = 1; crateWon(c, won, back); return won;
+}
+function crateBox(html) {
+  const b = $('crateBox'), from = document.activeElement; b.innerHTML = `<div class="cin">${html}</div>`; b.classList.remove('hidden');
+  const close = () => { b.classList.add('hidden'); if (from && from.isConnected) from.focus(); }; b.onclick = (e) => { if (e.target === b) close(); }; b.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  $('crateDone').onclick = close; $('crateDone').focus(); return close;
+}
+function crateWon(c, won, back) {
+  const fresh = won.filter((w) => !w.dup);
+  const close = crateBox(`<div class="sh"><h2 id="crateTitle">YOU GOT</h2><span class="slb">${c.name} CRATE</span></div>` + grid(won.map(({ cat, it, dup }) => { const [rn, rc] = RARITY(it.price); return `<div class="item" style="--r:${rc}"><span class="pic">${itemPic(it, false, cat)}</span><span class="slb">${rn} · ${CAT_NAME[cat]}</span><b>${it.name}</b>${dup ? `<span class="st buy">+${coinsTxt(Math.round(it.price / 2))}</span>` : '<span class="st on">NEW</span>'}</div>`; }).join(''))
+    + (back ? '<p>You already own every item of that kind, so half its price came back in coins.</p>' : '') + `<div class="infoot"><button class="sbuy alt half" id="crateDone">DONE</button>${fresh.length ? '<button class="sbuy half" id="crateWear">EQUIP</button>' : ''}</div>`);
+  if ($('crateWear')) $('crateWear').onclick = () => { close(); wearItems(Object.fromEntries(fresh.map((w) => [w.cat, w.it.id]))); };
+}
+function crateInside() {
+  const names = (t) => [true, false].flatMap((b) => cratePool(t, b)).map(([, it]) => it.name).join(', ');
+  crateBox(`<div class="sh"><h2 id="crateTitle">WHAT'S INSIDE?</h2></div><p>Every crate holds 1 board and 1 bonus item. Each one is drawn on its own with these chances:</p><table><tr class="slb"><th>CRATE</th>${TIERS.map((t) => `<th>${t}</th>`).join('')}</tr>${CRATES.map((c) => `<tr><td class="ar">${c.name}</td>${c.odds.map((o) => `<td>${o}%</td>`).join('')}</tr>`).join('')}</table>${TIERS.map((t, i) => `<p><b>${t}:</b> ${names(i)}</p>`).join('')}<p>You get an item you don't own yet whenever there is one left. If not, half its price comes back in coins. Flags and weekly packs are not in crates.</p><button class="sbuy half" id="crateDone">CLOSE</button>`);
+}
+function cratesBody() {
+  const c = CRATES[crateSel], short = c.price - wallet();
+  return `<div class="odds">${TIERS.map((t, i) => `<div class="t${i}">${t}<b>${c.odds[i]}%</b></div>`).join('')}</div><p style="margin:0;font-weight:700">Guaranteed: 1 board + 1 bonus item</p><div class="rows" style="gap:12px">`
+    + CRATES.map((k, i) => `<div class="crate t${i}${i === crateSel ? ' sel' : ''}" data-crate="${i}">${i === 1 ? '<span class="pop slb">POPULAR</span>' : ''}${cratePic(i)}<span class="cx"><h2>${k.name}</h2><span class="slb">${k.sub}</span></span><button class="cprice" data-open="${i}" aria-label="Open the ${k.name.toLowerCase()} crate for ${k.price} coins">${coinsTxt(k.price)}</button></div>`).join('')
+    + `</div><div class="infoot">${short > 0 ? `<button class="sbuy half" data-go="coins">GET COINS · NEED ${num(short)}</button>` : `<button class="sbuy half" data-open="${crateSel}">OPEN ${c.name}</button>`}<button class="sbuy alt half" id="crateIn">WHAT'S INSIDE?</button></div>`;
+}
+function shopBody() {
+  const own = owned(), eq = equipped();
+  if (shopView === 'crates') return cratesBody();
+  if (shopView === 'gear' && gearCat) return `<div class="sh" style="align-items:center"><h2>${CAT_NAME[gearCat]}</h2><button class="sback" data-go="gear">BUILD SHEET</button></div>` + grid(byPrice(SHOP[gearCat].items.filter((i) => hasItem(i, own) || !(i.pack || i.flag))).map((i) => itemCard(gearCat, i, false, false)).join(''));
+  if (shopView === 'gear') { const cr = career(), r = rankOf(cr.pts), k = r.next ? Math.floor((cr.pts - r.at) / (r.next[0] - r.at) * 3) : 3;
+    return head('BUILD SHEET', 'TAP A PART TO CHANGE IT') + `<button class="part me" id="gearMe"><span class="pic"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM10 7V3h4v4M13.500 12H18M13.500 15.500H17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.500" cy="12.500" r="1.800" fill="currentColor"/><path d="M5.800 17.500c.4-3 5-3 5.400 0z" fill="currentColor"/></svg></span><span class="ptx"><span class="slb">YOUR PROFILE</span><b>${r.name}</b></span><span class="rings" role="img" aria-label="${k} of 3 steps to the next rank">${[0, 1, 2].map((i) => `<i class="${i < k ? 'full' : ''}"></i>`).join('')}</span>${CHEV}</button><div class="rows">`
+      + Object.keys(SHOP).map((c) => { const it = shopItem(c, eq[c]); return `<button class="part" data-part="${c}"><span class="pic">${itemPic(it, false, c)}</span><span class="ptx"><span class="slb">${CAT_NAME[c]}</span><b>${it.name}</b></span><span class="tier slb">${it.pack ? 'PACK' : it.flag ? 'FLAG' : RARITY(it.price)[0]}</span>${CHEV}</button>`; }).join('') + '</div>'; }
+  const pills = `<div class="pills" role="tablist" aria-label="Shop categories">${SECTIONS.map(([k, n]) => `<button class="pill${k === shopView ? ' on' : ''}" role="tab" aria-selected="${k === shopView}" data-go="${k}">${n}</button>`).join('')}</div>`;
+  if (shopView === 'week') return pills + packCard(weekPack()) + '<div class="infoot" id="inFoot"></div>' + head('IN THE PACK', 'TAP TO TRY IT ON') + grid(Object.entries(weekPack().items).map(([c, id]) => itemCard(c, shopItem(c, id))).join(''));
+  if (shopView === 'today') { const [f, ...rest] = dailyDeals(); return pills + weekRow() + head("TODAY'S SHOP", 'NEW IN ' + tick(dayEnd())) + itemCard(f.c, f.it, true) + grid(rest.map((d) => itemCard(d.c, d.it)).join('')); }
+  if (shopView === 'packs') { const l = [...PACKS].sort((a, b) => packIn(a) - packIn(b)); return pills + packCard(l[0]) + head('COMING UP', 'TAP TO TRY IT ON') + l.slice(1).map((p) => packCard(p, true)).join(''); }
+  if (shopView === 'flags') return pills + head('FLAG BOARDS', 'RIDE YOUR COLOURS') + grid(SHOP.board.items.filter((i) => i.flag).map((i) => itemCard('board', i, false, false)).join(''));
+  const way = (t, s, n) => `<div class="way"><i class="cn"></i><div><b>${t}</b>${s}</div><strong>${n}</strong></div>`;
+  return pills + head('WIN COINS', `${num(career().earned)} WON SO FAR`) + way('Finish a run', 'Every time you cross the finish line', '+20') + way('Pick up coins', 'For each coin you ride through', '+5') + way('Drift', 'For every 40 drift points in a finished run', '+1');
 }
 function buildShop() {
-  const own = owned(), eq = equipped(), money = wallet(), wk = weekPack(), wkOwn = Object.values(wk.items).every((id) => own.has(id)), parts = shopView === 'gear' && !gearCat;
-  $('walletShop').textContent = money.toLocaleString('en-US');
-  $('shopNav').innerHTML = VIEWS.map(([k, n]) => `<button class="snv${k === shopView ? ' on' : ''}" aria-current="${k === shopView}" data-v="${k}">${n}</button>`).join('');
-  $('shopNav').querySelectorAll('.snv').forEach((b) => b.onclick = () => { audio.beep(900, .04, 'sine', .12); openView(b.dataset.v); });
-  $('shopTabs').classList.toggle('hidden', shopView !== 'items');
-  $('shopTabs').innerHTML = Object.entries(SHOP).map(([k, v]) => { const l = v.items.filter((x) => !x.pack || own.has(x.id)); return `<button class="stab${k === shopCat ? ' on' : ''}" role="tab" aria-selected="${k === shopCat}" data-c="${k}">${SHOP_ICONS[k]}<span>${v.tab}</span><span class="n">${l.filter((x) => hasItem(x, own)).length}/${l.length}</span></button>`; }).join('');
-  $('shopTabs').querySelectorAll('.stab').forEach((b) => b.onclick = () => { audio.beep(900, .04, 'sine', .12); openView('items', b.dataset.c); });
-  // the line above the items
-  const bar = $('shopBar'); bar.className = 'sbar ' + shopView; bar.style.background = shopView === 'today' ? wk.bg : '';
-  bar.innerHTML = shopView === 'today' ? `<button class="wkb" id="wkGo"><span class="wkt">WEEKLY PACK</span><b>${wk.name}</b><span class="wke">${wkOwn ? 'OWNED' : `Ends in <i class="tleft" data-end="${weekEnd()}"></i>`}</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
-    : shopView === 'week' ? `<b>${wk.name}</b><span>3 items you only get here · Ends in <i class="tleft" data-end="${weekEnd()}"></i></span>`
-    : shopView === 'gear' ? (gearCat ? `<button class="sback" id="gearBack"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>MY GEAR</button><b>${CAT_NAME[gearCat]}</b>` : '<b>Your setup</b><span>Tap a part to change it</span>') : '';
-  if ($('wkGo')) $('wkGo').onclick = () => { audio.beep(900, .04, 'sine', .12); openView('week'); };
-  if ($('gearBack')) $('gearBack').onclick = () => openView('gear');
-  const list = shopList(), g = $('shopGrid'); g.className = 'sgrid' + (parts ? ' parts' : '') + (shopView === 'week' ? ' pack' : '');
-  g.innerHTML = list.map(([c, it], n) => {
-    const has = hasItem(it, own), on = eq[c] === it.id, [rn, rc] = RARITY(it.price), deal = !has && dealFor(it), price = priceNow(it), mixed = shopView !== 'items';
-    if (parts) return `<button class="part" style="--r:${rc};--i:${n}" data-c="${c}" data-id="${it.id}" aria-label="Change ${CAT_NAME[c].toLowerCase()}, now ${it.name}"><span class="pic">${itemPic(it, false, c)}</span><span class="ptx"><small>${CAT_NAME[c]}</small><b>${it.name}</b></span><svg class="go" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-    const st = shopView === 'week' ? (has ? '<span class="st">OWNED</span>' : '<span class="st">IN THE PACK</span>') : on ? '<span class="st on">EQUIPPED</span>' : has ? '<span class="st">OWNED</span>' : `<span class="st buy${money < price ? ' poor' : ''}">${coinsTxt(price)}${deal ? `<s>${it.price.toLocaleString('en-US')}</s>` : ''}</span>`;
-    return `<button class="item${c === 'board' ? ' brd' : ''}${deal && deal.off === 50 && shopView === 'today' ? ' star' : ''}${it.id === shopPick ? ' sel' : ''}" style="--r:${rc};--i:${n}" data-c="${c}" data-id="${it.id}" aria-label="${it.name}, ${rn.toLowerCase()}${on ? ', equipped' : has ? ', owned' : shopView === 'week' ? ', in the weekly pack' : ', ' + price + ' coins'}"><span class="tag">${mixed ? CAT_NAME[c].toUpperCase() : rn}</span>${has ? `<span class="ok">${ICON_OK}</span>` : deal ? `<span class="off">-${deal.off}%</span>` : ''}<span class="pic">${itemPic(it, false, c)}</span><b>${it.name}</b>${st}</button>`;
-  }).join('') + (shopView === 'gear' && gearCat ? `<button class="item more" id="gearMore" style="--i:${list.length}"><span class="pic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><b>Get more</b><span class="st">SHOP</span></button>` : '');
-  if ($('gearMore')) $('gearMore').onclick = () => openView('items', gearCat);
-  g.querySelectorAll('.part').forEach((b) => b.onclick = () => { audio.beep(1100, .03, 'sine', .1); gearCat = shopCat = b.dataset.c; shopPick = b.dataset.id; buildShop(); g.scrollLeft = 0; shopArrows(); });
-  g.querySelectorAll('.item[data-id]').forEach((b) => b.onclick = () => { shopCat = b.dataset.c; shopPick = b.dataset.id; audio.beep(1100, .03, 'sine', .1); g.querySelectorAll('.item').forEach((x) => x.classList.toggle('sel', x === b)); buildSpot(); });
+  const gear = shopView === 'gear', crates = shopView === 'crates', click = () => audio.beep(900, .04, 'sine', .12), g = $('shopGrid');
+  $('shopTitle').textContent = gear ? 'LOCKER' : crates ? 'CRATES' : 'SHOP'; $('shopNew').classList.toggle('hidden', gear || crates); $('walletBox').classList.toggle('hidden', gear && !gearCat); $('toCrates').classList.toggle('hidden', !gear || !!gearCat); $('walletShop').textContent = num(wallet());
+  document.querySelector('.shopbox').classList.toggle('lk', gear);
+  $('shopMain').innerHTML = DOCK.map(([k, n, i]) => { const on = k === (gear || crates ? shopView : 'week'); return `<button class="dtab${k === 'gear' ? ' lk' : ''}${on ? ' on' : ''}"${on ? ' aria-current="page"' : ''} data-go="${k}">${i}${n}</button>`; }).join('');
+  g.innerHTML = shopBody();
+  $('shop').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => { click(); openView(b.dataset.go); });
+  $('toCrates').onclick = () => { click(); openView('crates'); };
+  g.querySelectorAll('[data-part]').forEach((b) => b.onclick = () => { click(); openView('gear', b.dataset.part); });
+  if ($('gearMe')) $('gearMe').onclick = () => $('profileBtn').click();
+  if ($('crateIn')) $('crateIn').onclick = () => { click(); crateInside(); };
+  g.querySelectorAll('[data-crate]').forEach((b) => b.onclick = () => { click(); crateSel = +b.dataset.crate; const y = g.scrollTop; buildShop(); g.scrollTop = y; });
+  g.querySelectorAll('[data-open]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openCrate(+b.dataset.open); });
+  g.querySelectorAll('[data-pack]').forEach((b) => b.onclick = () => { click(); shopPack = PACKS.find((p) => p.id === b.dataset.pack); shopPick = null; shopCat = 'smoke'; buildSpot(); });
+  g.querySelectorAll('.item[data-id]').forEach((b) => b.onclick = () => { click(); shopPack = null; shopCat = b.dataset.c; shopPick = b.dataset.id; buildSpot(); });
   buildSpot(); shopClock();
-  if (list.some(([c]) => c === 'board') && !BOARD_PICS[SHOP.board.items[0].id]) boardPics().then(() => { if (BOARD_PICS[SHOP.board.items[0].id] && !$('shop').classList.contains('hidden')) { const sl = g.scrollLeft; buildShop(); g.querySelectorAll('.item,.part').forEach((x) => x.style.animation = 'none'); g.scrollLeft = sl; } });
-  shopArrows();
+  if (!BOARD_PICS[SHOP.board.items[0].id]) boardPics().then(() => { if (BOARD_PICS[SHOP.board.items[0].id] && !$('shop').classList.contains('hidden')) { const y = g.scrollTop; buildShop(); g.scrollTop = y; } });
 }
-// the big showcase on the left, with the buy / equip button
+// the stage and the button at the bottom follow what is selected: a pack, an item, or everything the rider has on
 function buildSpot() {
-  const own = owned(), eq = equipped(), money = wallet(), pk = shopView === 'week' ? weekPack() : null, whole = !shopPick, it = whole ? shopItem(shopCat, eq[shopCat]) : shopItem(shopCat, shopPick);
-  let title = it.name, text = SHOP_BLURB[shopCat], tag, col, btn, look = { ...eq, [shopCat]: it.id };
-  [tag, col] = RARITY(it.price);
-  const buy = (n) => money >= n ? `<button class="sbuy gold" id="spotBtn">BUY${coinsTxt(n)}</button>` : `<button class="sbuy poor" id="spotBtn">NEED${coinsTxt(n - money)} MORE</button>`;
+  const own = owned(), eq = equipped(), money = wallet(), pk = shopPack, it = shopPick && shopItem(shopCat, shopPick), g = $('shopGrid');
+  let title = '', col, btn = '', act = null, look = eq;
+  const done = `<button class="sbuy done" disabled>${ICON_OK}EQUIPPED</button>`;
+  const buy = (n, was) => money >= n ? `<button class="sbuy" id="spotBtn">BUY · ${coinsTxt(n)}${was > n ? `<s>${num(was)}</s>` : ''}</button>` : `<button class="sbuy" id="spotCoins">GET COINS · NEED ${num(n - money)}</button>`;
   if (pk) {
-    const has = Object.values(pk.items).every((id) => own.has(id)), on = Object.entries(pk.items).every(([c, id]) => eq[c] === id), sum = Object.entries(pk.items).reduce((a, [c, id]) => a + shopItem(c, id).price, 0);
-    if (whole) { title = pk.name; text = pk.line + '. Board, outfit and drift smoke, together.'; tag = 'WEEKLY PACK'; col = '#ffc531'; look = { ...eq, ...pk.items }; }
-    btn = on ? `<button class="sbuy done" disabled>${ICON_OK}EQUIPPED</button>` : has ? '<button class="sbuy" id="spotBtn">EQUIP ALL</button>' : `<div class="worth">Worth <s>${sum.toLocaleString('en-US')}</s> coins</div>` + buy(pk.price).replace('BUY', 'BUY PACK');
-  } else if (whole) { title = 'Your rider'; tag = rankOf(career().pts).name; text = 'Everything you have on right now.'; look = eq; btn = '<button class="sbuy" id="spotBtn">GO TO THE SHOP</button>'; }
-  else btn = eq[shopCat] === it.id ? `<button class="sbuy done" disabled>${ICON_OK}EQUIPPED</button>` : hasItem(it, own) ? '<button class="sbuy" id="spotBtn">EQUIP</button>' : buy(priceNow(it));
-  $('shopSpot').style.setProperty('--sr', col); $('shop').style.setProperty('--sr', col);
-  $('shopSpot').innerHTML = `<div class="stage"><span class="rays"></span>${STAGE.ready ? '' : itemPic(it, true)}${STAGE.failed ? '' : '<span class="turn">DRAG TO TURN</span>'}</div><span class="rar">${tag}</span><h4>${title}</h4><p>${text}</p>${btn}`;
-  const b = $('spotBtn'); if (b) b.onclick = () => pk ? packClick(pk) : whole ? openView('today') : shopClick(it.id);
-  if (STAGE.on) { const el = STAGE.r.domElement; $('shopSpot').querySelector('.stage').append(el); if (el.dataset.seen) el.style.animation = 'none'; else setTimeout(() => { el.dataset.seen = 1; }, 600); applyLook(look, true); } // he tries it on, bought or not
+    title = pk === weekPack() ? '' : pk.name; col = pk.tint; look = { ...eq, ...pk.items }; act = () => packClick(pk);
+    btn = Object.entries(pk.items).every(([c, id]) => eq[c] === id) ? done : hasPack(pk, own) ? '<button class="sbuy" id="spotBtn">EQUIP ALL</button>' : packIn(pk) ? `<button class="sbuy done" disabled>STARTS IN ${tick(packStart(pk))}</button>` : buy(pk.price);
+  } else if (it) {
+    title = it.name; col = RARITY(it.price)[1]; look = { ...eq, [shopCat]: it.id }; act = () => shopClick(it.id);
+    if (eq[shopCat] === it.id) btn = done; else if (hasItem(it, own)) btn = '<button class="sbuy" id="spotBtn">EQUIP</button>';
+    else if (it.pack) { btn = buy(weekPack().price); act = () => packClick(weekPack()); }
+    else btn = buy(priceNow(it), it.price);
+  } else { title = shopView === 'gear' ? 'RIDER' : ''; col = shopView === 'crates' ? ['#4aa3ff', '#38d0f5', '#7484ff'][crateSel] : '#4aa3ff'; if (shopView === 'coins') { btn = '<button class="sbuy" id="spotBtn">RIDE FOR COINS</button>'; act = () => $('playBtn').click(); } }
+  g.querySelectorAll('.item[data-id]').forEach((b) => b.classList.toggle('sel', !pk && b.dataset.id === shopPick)); g.querySelectorAll('[data-pack]').forEach((b) => b.classList.toggle('sel', shopView === 'packs' && !!pk && b.dataset.pack === pk.id));
+  const sp = $('shopSpot'), inline = $('inFoot'); sp.style.setProperty('--sr', col);
+  sp.innerHTML = `<div class="stage">${STAGE.ready ? '' : itemPic(it || shopItem('board', look.board), true, it ? shopCat : 'board')}</div>${title ? `<div class="stag"><span>${title}</span></div>` : ''}`;
+  $('shopFoot').innerHTML = inline ? '' : btn; if (inline) inline.innerHTML = btn; if ($('spotBtn')) $('spotBtn').onclick = act; if ($('spotCoins')) $('spotCoins').onclick = () => openView('coins');
+  if (STAGE.on) { const el = STAGE.r.domElement; sp.querySelector('.stage').append(el); if (el.dataset.seen) el.style.animation = 'none'; else setTimeout(() => { el.dataset.seen = 1; }, 600); applyLook(look, true); } // he tries it on, bought or not
 }
 function pay(price, ids) { // takes the coins and hands the items over; false when there are not enough
-  if (wallet() < price) { audio.beep(150, .15, 'square', .15); toast('Win ' + (price - wallet()).toLocaleString('en-US') + ' more coins on the slopes', 'small'); return false; }
+  if (wallet() < price) { audio.beep(150, .15, 'square', .15); toast('Win ' + num(price - wallet()) + ' more coins on the slopes', 'small'); return false; }
   store.set('wallet', wallet() - price); store.set('owned', [...new Set([...owned(), ...ids])]);
   [880, 1175, 1568].forEach((f, i) => setTimeout(() => audio.beep(f, .1, 'triangle', .25), i * 70));
   const w = $('walletBox'); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump'); return true;
 }
-function wearItems(o) {
-  store.set('equip', { ...equipped(), ...o }); applyLook();
-  const g = $('shopGrid'), sl = g.scrollLeft; buildShop(); g.querySelectorAll('.item,.part').forEach((x) => x.style.animation = 'none'); g.scrollLeft = sl; shopArrows();
-}
+function wearItems(o) { store.set('equip', { ...equipped(), ...o }); applyLook(); const g = $('shopGrid'), y = g.scrollTop; buildShop(); g.scrollTop = y; }
 function shopClick(id) {
   audio.init(); const it = shopItem(shopCat, id);
-  if (!hasItem(it)) { if (!pay(priceNow(it), [id])) return; } else audio.beep(1200, .05, 'sine', .2);
+  if (!hasItem(it)) { if (it.pack || !pay(priceNow(it), [id])) return; } else audio.beep(1200, .05, 'sine', .2);
   wearItems({ [shopCat]: id });
 }
 function packClick(pk) {
-  audio.init(); const ids = Object.values(pk.items), own = owned();
-  if (!ids.every((i) => own.has(i))) { if (!pay(pk.price, ids)) return; } else audio.beep(1200, .05, 'sine', .2);
-  shopPick = null; shopCat = 'smoke'; wearItems(pk.items);
+  audio.init();
+  if (!hasPack(pk)) { if (packIn(pk) || !pay(pk.price, Object.values(pk.items))) return; } else audio.beep(1200, .05, 'sine', .2);
+  shopPack = pk; shopPick = null; shopCat = 'smoke'; wearItems(pk.items);
 }
 let shopDayShown = shopDay();
 function shopClock() {
   document.querySelectorAll('#shop .tleft').forEach((e) => { e.textContent = leftTxt(+e.dataset.end); }); $('shopTimer').textContent = leftTxt(dayEnd());
-  if (shopDay() !== shopDayShown) { shopDayShown = shopDay(); if (shopView === 'today' || shopView === 'week') openView(shopView); }
+  if (shopDay() !== shopDayShown) { shopDayShown = shopDay(); if (shopView !== 'gear' && shopView !== 'crates') openView(shopView); }
 }
 setInterval(() => { if (!$('shop').classList.contains('hidden')) shopClock(); }, 1000);
-function shopArrows() { const g = $('shopGrid'); $('shopL').classList.toggle('off', g.scrollLeft < 8); $('shopR').classList.toggle('off', g.scrollLeft + g.clientWidth > g.scrollWidth - 8); }
-$('shopGrid').addEventListener('scroll', shopArrows, { passive: true });
-$('shopL').onclick = () => $('shopGrid').scrollBy({ left: -$('shopGrid').clientWidth * 0.8, behavior: 'smooth' });
-$('shopR').onclick = () => $('shopGrid').scrollBy({ left: $('shopGrid').clientWidth * 0.8, behavior: 'smooth' });
-$('shopBtn').onclick = () => { audio.init(); showScreen('shop'); openView('today'); requestAnimationFrame(shopArrows); };
+$('shopBtn').onclick = () => { audio.init(); showScreen('shop'); openView('week'); };
 $('shopClose').onclick = () => openMenu();
 
 // ---- shop stage: the live rider on the podium from the folder, in the snow. Own small renderer, so the panel stays see-through.
 // The rider himself is borrowed from the game scene while the shop is open and handed back when it closes.
 const STAGE = { on: false, ready: false, failed: false, loading: null, yaw: 0, spin: 0, t: 0, a: 0, idle: 9, puffT: 0 };
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const stageMode = () => shopCat === 'smoke' || shopCat === 'trail' ? 'drift' : shopCat === 'board' ? 'board' : shopCat === 'goggle' ? 'face' : 'dance';
+const stageMode = () => shopView === 'crates' ? 'crate' : shopCat === 'smoke' || shopCat === 'trail' ? 'drift' : shopCat === 'board' ? 'board' : shopCat === 'goggle' ? 'face' : 'dance';
 function loadStage() {
   return STAGE.loading ||= (async () => {
     const [pj, dj, nb, env] = [null, null, null, await import('three/addons/environments/RoomEnvironment.js')];
@@ -2469,6 +2553,9 @@ function loadStage() {
       const b = BOARD_MODEL.clone(true), c = new THREE.Box3().setFromObject(b).getCenter(new THREE.Vector3()), tilt = new THREE.Group(); b.position.sub(c); tilt.add(b); tilt.rotation.x = -Math.PI / 2;
       T.show = new THREE.Group(); T.show.add(tilt); T.show.position.set(1.02, 0.30 * 1.15 + 0.77, -0.24); sc.add(T.show);
     }
+    // the crate in the crates room: planks and a white band, in the colours of the chosen tier
+    { const g = T.crate = new THREE.Group(), box = new THREE.BoxGeometry(2.1, 1.5, 1.5), c = document.createElement('canvas'); c.width = 512; c.height = 366; T.crateTex = new THREE.CanvasTexture(c); T.crateTex.colorSpace = THREE.SRGBColorSpace; T.crateTex.anisotropy = 4;
+      const b = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ map: T.crateTex, roughness: .6 })), lid = new THREE.Mesh(new THREE.BoxGeometry(2.2, .16, 1.6), T.crateLid = new THREE.MeshStandardMaterial({ roughness: .5 })); b.position.y = .75; lid.position.y = 1.54; b.castShadow = lid.castShadow = b.receiveShadow = true; g.add(b, lid); g.position.set(-.55, 0, -.95); sc.add(g); }
     // falling snow
     { const n = PHONE ? 90 : 170, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set([(Math.random() - .5) * 7, Math.random() * 4.5, (Math.random() - .5) * 5], i * 3); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); T.snow = new THREE.Points(g, new THREE.PointsMaterial({ size: .045, map: spray.mesh.material.map, color: '#fff', transparent: true, opacity: .85, depthWrite: false })); T.snow.frustumCulled = false; sc.add(T.snow); }
     // drift demo: its own smoke and carved line
@@ -2500,6 +2587,11 @@ function applyDance(t) {
   const up = Math.sin(b / 8) > 0;
   for (const [n, k] of [['l', 1], ['r', -1]]) { const w = up ? 1 : (k * s > 0 ? 1 : 0); setBone('upperarm_' + n, Z, k * (w * 1.45 + .15), X, -.3); setBone('lowerarm_' + n, Z, k * (.35 + .5 * h), X, -.5 * (1 - w)); }
 }
+function paintCrate(i) {
+  const [a, b, w] = CRATE_COLS[i], x = STAGE.crateTex.image.getContext('2d'); x.fillStyle = a; x.fillRect(0, 0, 512, 366); x.fillStyle = b; for (let k = 1; k < 6; k++) x.fillRect(0, k * 61 - 3, 512, 6);
+  x.fillStyle = w; x.fillRect(0, 118, 512, 130); x.fillStyle = b; x.fillRect(0, 0, 26, 366); x.fillRect(486, 0, 26, 366); x.fillStyle = '#0a1628'; x.textAlign = 'center'; x.font = 'italic 900 78px Archivo, Impact, sans-serif'; x.fillText('SKIRUN', 256, 186); x.font = 'italic 800 42px Archivo, Impact, sans-serif'; x.fillStyle = a === '#38bdf8' ? b : a; x.fillText(CRATES[i].name, 256, 232);
+  STAGE.crateTex.needsUpdate = true; STAGE.crateLid.color.set(w);
+}
 function stageFrame(dt) {
   const T = STAGE, el = T.r.domElement, box = el.parentElement; if (!box) return;
   const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
@@ -2507,11 +2599,12 @@ function stageFrame(dt) {
   const mode = stageMode(), k = CALM ? 0 : 1;
   if (mode !== T.mode) { // new tab: set the stage
     T.mode = mode; T.t = 0; T.a = 0.6; T.yaw = T.spin = 0; SK.rider.position.set(0, 0, 0);
-    T.pod.visible = mode !== 'drift'; T.sm.visible = T.tr.visible = mode === 'drift'; if (T.show) T.show.visible = mode !== 'drift' && mode !== 'face';
+    T.pod.visible = mode !== 'drift' && mode !== 'crate'; T.crate.visible = mode === 'crate'; T.sm.visible = T.tr.visible = mode === 'drift'; if (T.show) T.show.visible = mode !== 'drift' && mode !== 'face' && mode !== 'crate';
     SK.board.visible = mode !== 'dance' || !!SK.fallback; for (const q of T.smP) q.life = 0; T.trInit = false;
   }
   T.t += dt; T.idle += dt; if (T.idle > 1.2) T.spin += dt * 0.55 * k;
   const c = getComputedStyle($('shopSpot')).getPropertyValue('--sr').trim(); if (c !== T.tc) { T.tc = c; for (const q of T.tint) q.set(c || '#fff'); }
+  if (mode === 'crate' && T.crateI !== crateSel) paintCrate(T.crateI = crateSel);
   let cx = 0, cy = 1.95, cz = 6.1, ty = 1.32, tx = 0;
   SK.body.position.set(0, 0, 0);
   if (mode === 'drift') {
@@ -2533,7 +2626,9 @@ function stageFrame(dt) {
     const hi = shopCat === 'trail', d = 6.9, el2 = hi ? 0.62 : 0.3; cx = Math.sin(-T.yaw) * d * Math.cos(el2); cz = Math.cos(T.yaw) * d * Math.cos(el2); cy = 0.6 + d * Math.sin(el2); ty = hi ? 0.45 : 0.75;
   } else {
     SK.root.position.set(0, 0.6004 * 1.15, 0); SK.body.rotation.set(0, 0, 0);
-    if (mode === 'face') { SK.root.rotation.set(0, 0.75 + T.yaw + Math.sin(T.t * 0.7 * k) * 0.35, 0); Object.assign(pose, { sit: 0, crouch: 0.1 + Math.sin(T.t * 1.8) * 0.03 * k, tuck: 0, drift: 0, lean: 0 }); applyPose(dt); SK.bones.head.getWorldPosition(vA); cx = tx = vA.x; ty = vA.y + 0.09; cy = ty + 0.1; cz = 2.15; }
+    if (mode === 'crate') { T.shake = Math.max(0, (T.shake || 0) - dt * 1.4); T.crate.rotation.set(0, .42 + T.yaw * .4, Math.sin(T.t * 46) * .05 * T.shake * k); T.crate.position.y = Math.abs(Math.sin(T.t * 23)) * .12 * T.shake * k;
+      SK.root.position.set(.95, .02, .35); SK.root.rotation.set(0, .5 + T.yaw + Math.sin(T.t * .7 * k) * .2, 0); Object.assign(pose, { sit: 0, crouch: .12 + Math.sin(T.t * 1.8) * .05 * k, tuck: 0, drift: 0, lean: 0 }); applyPose(dt); cy = 1.5; cz = 6; ty = 1.02; }
+    else if (mode === 'face') { SK.root.rotation.set(0, 0.75 + T.yaw + Math.sin(T.t * 0.7 * k) * 0.35, 0); Object.assign(pose, { sit: 0, crouch: 0.1 + Math.sin(T.t * 1.8) * 0.03 * k, tuck: 0, drift: 0, lean: 0 }); applyPose(dt); SK.bones.head.getWorldPosition(vA); cx = tx = vA.x; ty = vA.y + 0.09; cy = ty + 0.1; cz = 2.15; }
     else if (mode === 'dance' && !SK.fallback) { SK.root.rotation.set(0, T.yaw + Math.sin(T.spin * 0.8) * 0.45, 0); applyDance(T.t * k); }
     else { SK.root.rotation.set(0, 0.9 + T.yaw + T.spin, 0); Object.assign(pose, { sit: 0, crouch: 0.12 + Math.sin(T.t * 1.8) * 0.05 * k, tuck: 0, drift: 0, lean: 0 }); applyPose(dt); }
     if (T.show) T.show.rotation.y = Math.PI + Math.sin(T.t * 0.9 * k) * 0.55 + (mode === 'board' ? T.yaw : 0);
@@ -2628,7 +2723,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') audio.toggle();
   if (e.code === 'KeyN') { audio.init(); audio.toggleMusic(); }
   if (e.code === 'Escape' && S.mode !== 'loading') { if (S.mode === 'run' || S.mode === 'countdown') pauseGame(); else openMenu(); }
-  if (e.code === 'Enter' && S.mode === 'menu') $('playBtn').click();
+  if (e.code === 'Enter' && S.mode === 'menu' && !$('menu').classList.contains('hidden')) $('playBtn').click();
   if (e.code === 'Enter' && S.mode === 'results') restart();
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -2663,5 +2758,5 @@ if (matchMedia('(pointer:coarse)').matches) {
 })();
 window.claude?.hot?.snapshot?.(() => ({}));
 window.claude?.hot?.ready?.(() => {});
-window.__shop = { STAGE, stageFrame, SHOP, RANKS, applyLook, payRun, celebrate, career, wallet, equipped, audio, openView, dailyDeals, weekPack, PACKS, priceNow, packClick, shopClick };
+window.__shop = { STAGE, stageFrame, SHOP, RANKS, applyLook, payRun, celebrate, career, wallet, equipped, audio, openView, dailyDeals, weekPack, PACKS, priceNow, packClick, shopClick, CRATES, cratePool, openCrate, rollTier, owned };
 window.__game = { pickTrack, TRACKS, ALL_TRACKS, makeCourse, genLoop, mulberry, hashStr, stepPhysics, keys, puff, updateSmoke, get chair() { return playerChair; }, get C() { return C; }, renderer, scene, sun, world, camera, applyPose, placeSkier }; window.__S = S; window.__SK = SK; window.__pose = pose;
