@@ -1699,7 +1699,9 @@ function physics(dt) {
   S.steer = lerp(S.steer, steer, 1 - Math.exp(-dt * 12));
   const gas = live && (keys.ArrowUp || keys.KeyW || touchG);
   const brake = live && (keys.ArrowDown || keys.KeyS || touchK);
-  const hand = live && (keys.Space || touchB);
+  // off the gas and turning: the board swings into a drift by itself, and holds it until he is straight again
+  S.auto = live && !gas && !brake && !S.air && Math.hypot(S.vx, S.vz) > DRIFT_MIN_SPEED && (steer !== 0 || (S.auto && S.driftAngle > 0.25));
+  const hand = live && (keys.Space || touchB || S.auto);
   const finishing = S.mode === 'finish';
   const crashing = S.crashT > 0;
 
@@ -1759,7 +1761,7 @@ function physics(dt) {
   let sp = Math.hypot(S.vx, S.vz);
   let dec = 0.35 + 0.003 * sp * sp;
   if (S.air) dec = 0.002 * sp * sp;
-  else if (!gas && S.mode === 'run') dec += 3.2; // off the gas: the board slows down and stops by itself
+  else if (!gas && S.mode === 'run') dec += S.auto ? 1 : 3.2; // off the gas: the board slows down and stops by itself
   if (hand) dec += 0.8 * Math.abs(l) / Math.max(sp, 1);
   if (finishing) dec += 7;
   if (crashing) dec += 9;
