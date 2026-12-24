@@ -652,7 +652,8 @@ function applyPose(dt) {
     if (SK.model) SK.model.position.y = BOARD_TOP - pose.crouch * 0.12;
     return;
   }
-  const c = pose.crouch, t = pose.tuck, s = pose.sit, o = 1 - s;
+  const F = S.crashT > 0 && !STAGE.on ? S.fall : null, loose = F ? F.loose : 0;
+  const c = F ? lerp(pose.crouch, 0.15 + 0.85 * (1 - F.lying) * (0.6 + 0.4 * Math.sin(F.t * 9)), loose) : pose.crouch, t = pose.tuck * (1 - loose), s = pose.sit, o = 1 - s;
   const hip = -(0.45 + c * 0.5 + t * 0.35) * o - 1.5 * s;
   const knee = (0.75 + c * 0.6 + t * 0.35) * o + 1.55 * s;
   const ankle = -(hip + knee) * o * 0.95 - 0.05 * s;
@@ -670,8 +671,13 @@ function applyPose(dt) {
     setBone('foot_' + side, X, ankle, Z, -sg * 0.19 * o);
     // arms loose and out a bit for balance; lead arm points down the hill
     const lead = side === 'l' ? 1 : 0;
-    setBone('upperarm_' + side, X, (-0.35 - lead * 0.35 - t * 0.3) * o - 0.45 * s, Z, sg * (0.02 + lead * 0.15) * o - sg * 0.55 * s);
-    setBone('lowerarm_' + side, X, -(0.45 + t * 0.2) * o - 1.0 * s);
+    let ax = (-0.35 - lead * 0.35 - t * 0.3) * o - 0.45 * s, az = sg * (0.02 + lead * 0.15) * o - sg * 0.55 * s, el = -(0.45 + t * 0.2) * o - 1.0 * s;
+    if (loose) { // flailing in the air, spread out in the snow
+      const w = F.t * 15 + lead * 2.4, k = 1 - F.lying;
+      ax = lerp(ax, -0.5 + 0.9 * Math.sin(w) * k, loose); az = lerp(az, sg * (0.75 + 0.45 * Math.cos(w * 0.8) * k + 0.25 * lead * F.lying), loose); el = lerp(el, -0.5 - 0.5 * Math.sin(w * 1.2) * k, loose);
+    }
+    setBone('upperarm_' + side, X, ax, Z, az);
+    setBone('lowerarm_' + side, X, el);
   }
   SK.model.updateMatrixWorld(true);
   // put the feet on the bindings
@@ -1677,6 +1683,7 @@ function toast(text, cls = '') {
 
 // ---------------------------------------------------------------- physics
 const DRIFT_MIN_SPEED = 7;
+const DRIFT_POWER = 2.5; // how hard a drift pulls you round the bend (2.5 here turns about twice as fast as 1)
 const VMAX = 40, TOP = 25; // VMAX shapes the pull; TOP is the hard limit: 90 km/h, downhill too
 // five gears: each one pulls hard low down and fades toward the top of its band; shifting cuts the power for a moment
 const GEARS = [0, 7.5, 12.5, 17, 21, 99]; // band edges in m/s
@@ -1703,7 +1710,7 @@ function physics(dt) {
   // steering: needs a bit of speed, quicker with the handbrake pulled
   // the faster you go, the harder the drift bites: it keeps pulling you round the bend instead of letting you fly off
   const bite = hand ? smooth(9, TOP, sp0) : 0;
-  const rate = (hand ? 3.8 + 0.8 * bite : 2.3) * (0.3 + 0.7 * smooth(0, 7, sp0)) / (1 + sp0 * 0.004);
+  const rate = (hand ? 4.4 + 0.8 * bite : 2.3) * (0.3 + 0.7 * smooth(0, 7, sp0)) / (1 + sp0 * 0.004);
   // slip angle between board and travel direction (signed); limit how far a drift can swing,
   // and let the board straighten itself toward the travel direction when you ease off
   let slip = 0;
@@ -1728,8 +1735,8 @@ function physics(dt) {
   if (brake && f < 0.5 && !gas) f = Math.max(f - 4 * dt, -5); // creep backwards
 
   // grip: carving holds the line, handbrake / power-over lets the tail swing out
-  const kGrip = S.air ? 0 : crashing ? 2 : hand ? 2.1 + 1.2 * bite : finishing ? 3 : 8;
-  const maxLat = crashing ? 8 : hand ? 11 + 29 * bite : (gas && Math.abs(S.steer) > 0.5 ? 10 : 13);
+  const kGrip = S.air ? 0 : crashing ? 2 : hand ? DRIFT_POWER * (2.1 + 1.2 * bite) : finishing ? 3 : 8;
+  const maxLat = crashing ? 8 : hand ? DRIFT_POWER * (11 + 29 * bite) : (gas && Math.abs(S.steer) > 0.5 ? 10 : 13);
   const sBefore = Math.hypot(f, l);
   const dl = Math.min(Math.abs(l), Math.min(Math.abs(l) * kGrip, maxLat) * dt);
   l -= Math.sign(l) * dl;
@@ -1830,7 +1837,7 @@ function crash(msg) {
   S.chain = 0; S.chainT = 0; S.mult = 1;
   S.crashT = STUCK_T; S.air = false; S.vy = 0; toast((msg || 'Wipeout!') + '  -' + SETBACK + ' m'); audio.thud();
   emitSpray(S.x, S.y, S.z, S.vx * .3, 2, S.vz * .3, 80);
-  puff(S.x, S.y + 0.3, S.z, 16, 0.5, 1, S.vx, S.vz);
+  puff(S.x, S.y + 0.1, S.z, 5, 0.2, 0); // small, so the fall itself is seen
 }
 
 function fenceCollide() {
@@ -1980,6 +1987,7 @@ function updateCamera(dt) {
   const sp = Math.hypot(S.vx, S.vz);
   const target = sp > 2 ? Math.atan2(S.vx, S.vz) : S.th;
   let d = target - camDir; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+  if (S.crashT > 0) d = 0; // hold the view while he falls
   camDir += d * (1 - Math.exp(-dt * (S.mode === 'finish' ? 0.8 : 3.2)));
   const modes = [[6.2, 2.7, 5], [3.8, 1.8, 6], [13, 7, 4]];
   const [back, up, ahead] = modes[S.cam];
@@ -1988,7 +1996,7 @@ function updateCamera(dt) {
   if (S.mode === 'finish') { const a = S.finishT * 0.5; cx = S.x - Math.sin(camDir + a) * 9; cz = S.z - Math.cos(camDir + a) * 9; }
   const cy = Math.max(C.G(cx, cz) + 1.2, S.y + up - (S.air ? Math.min(1.5, S.airT) : 0));
   camPos.set(cx, cy, cz);
-  camera.position.lerp(camPos, 1 - Math.exp(-dt * 12));
+  camera.position.lerp(camPos, S.camSnap ? 1 : 1 - Math.exp(-dt * 12)); S.camSnap = false;
   camLook.set(S.x + fx * ahead, S.y + 1.0, S.z + fz * ahead);
   camera.lookAt(camLook);
   const fovT = (camera.aspect < 1 ? 80 : 62) + clamp((sp - 12) * 0.6, 0, 17);
@@ -1997,6 +2005,29 @@ function updateCamera(dt) {
 
 // orient the skier with the snow surface
 const mBasis = new THREE.Matrix4(), vF = new THREE.Vector3(), vU = new THREE.Vector3(), vR = new THREE.Vector3();
+// the fall: thrown the way he was going, tumbles, lies in the snow, then gets back up. Lasts exactly STUCK_T.
+function fallBody() {
+  const t = STUCK_T - S.crashT; let F = S.fall;
+  if (!F) {
+    const sn = Math.sin(S.th), cs = Math.cos(S.th), f = S.vx * sn + S.vz * cs, l = S.vx * cs - S.vz * sn, v = Math.hypot(f, l);
+    const front = v > 1 ? Math.atan2(f, -l) : 0, back = v > 1 ? Math.atan2(-f, l) : 9, onFace = Math.abs(front) <= Math.abs(back); // over the toes or over the heels, whichever is the shorter turn
+    F = S.fall = { yaw: onFace ? front : back, dir: onFace ? 1 : -1, turns: v > 13 ? 2 : v > 5 ? 1 : 0, pow: clamp(v / 14, 0.35, 1), hits: 0 };
+  }
+  const x = clamp(t / 1.05, 0, 1), roll = 1 - (1 - x) * (1 - x), up = smooth(1.4, 1.95, t);
+  F.t = t; F.up = up; F.loose = smooth(0, 0.15, t) * (1 - up); F.lying = smooth(0.8, 1.1, t) * (1 - up);
+  F.hop = F.pow * (t < 0.5 ? 0.85 * Math.sin(Math.PI * t / 0.5) : t < 0.85 ? 0.3 * Math.sin(Math.PI * (t - 0.5) / 0.35) : 0);
+  SK.body.rotation.set(0, F.yaw * smooth(0, 0.3, t) * (1 - up), F.dir * (roll * (F.turns * 2 * Math.PI + Math.PI / 2) - up * Math.PI / 2));
+  vA.set(0, 0.85, 0).applyEuler(SK.body.rotation); SK.body.position.set(-vA.x * (1 - up), 0.85 - vA.y, -vA.z * (1 - up)); // turn around the hips, not the feet
+  if (F.hits < 2 && t > [0.5, 0.85][F.hits]) { F.hits++; puff(S.x, S.y + 0.05, S.z, F.hits === 1 ? 4 : 2, 0.16, 0, S.vx, S.vz); emitSpray(S.x, S.y + 0.1, S.z, S.vx * 0.4, 2.2, S.vz * 0.4, F.hits === 1 ? 50 : 25); }
+}
+// keep the lowest part of him on the snow while he rolls
+const FALL_PTS = [['head', 0.15], ['spine_03', 0.18], ['spine_01', 0.17], ['hip', 0.16], ['lowerleg_l', 0.09], ['lowerleg_r', 0.09], ['lowerarm_l', 0.07], ['lowerarm_r', 0.07], ['hand_l', 0.05], ['hand_r', 0.05]];
+function fallGround() {
+  SK.body.updateMatrixWorld(true); let lo = 1e9;
+  for (const [n, r] of FALL_PTS) { const b = SK.bones && SK.bones[n]; if (b) lo = Math.min(lo, SK.root.worldToLocal(b.getWorldPosition(vA)).y - r); }
+  for (const px of [-0.14, 0.14]) for (const pz of [-0.78, 0.78]) lo = Math.min(lo, SK.root.worldToLocal(SK.body.localToWorld(vA.set(px, 0.02, pz))).y);
+  SK.body.position.y += S.fall.hop - lo; SK.body.updateMatrixWorld(true);
+}
 function placeSkier(dt) {
   if (S.mode === 'lift') return;
   const e = 0.5; let hx = (C.G(S.x + e, S.z) - C.G(S.x - e, S.z)) / (2 * e), hz = (C.G(S.x, S.z + e) - C.G(S.x, S.z - e)) / (2 * e);
@@ -2009,8 +2040,8 @@ function placeSkier(dt) {
   SK.root.quaternion.setFromRotationMatrix(mBasis);
   SK.root.position.set(S.x, S.y, S.z);
   // body lean / crash tumble
-  if (S.crashT > 0) { pose.crash += dt * 9; SK.body.rotation.set(Math.sin(pose.crash) * 0.8, 0, Math.PI / 2 * Math.min(1, pose.crash / 2)); SK.body.position.y = 0.2; }
-  else { SK.body.rotation.set(0, pose.drift * 0.35, pose.lean); SK.body.position.y = 0; pose.crash = 0; }
+  if (S.crashT > 0) fallBody();
+  else { SK.body.rotation.set(0, pose.drift * 0.35, pose.lean); SK.body.position.set(0, 0, 0); S.fall = null; }
 }
 
 // ---------------------------------------------------------------- HUD
@@ -2155,7 +2186,7 @@ function recoverAfterCrash() {
     u += u > 0 ? -1.3 : 1.3;
   }
   const p = trackPt(i, u); S.x = p.x; S.z = p.z; S.air = false; S.vy = 0; S.vyG = 0; S.y = C.G(p.x, p.z);
-  S.vx = S.vz = 0; S.gear = 1; puff(S.x, S.y + 0.2, S.z, 6, 0.35, 0);
+  S.vx = S.vz = 0; S.gear = 1; camDir = S.th; S.camSnap = true;
 }
 
 // ---------------------------------------------------------------- main loop
@@ -2208,7 +2239,7 @@ function frame(now) {
     audio.set(S.air ? 0 : sp, S.isDrifting ? Math.min(1, S.driftAngle * 2) : 0, S.mode !== 'results');
   }
   if (S.mode !== 'lift' && !STAGE.on) placeSkier(dt);
-  if (!STAGE.on) applyPose(dt);
+  if (!STAGE.on) { applyPose(dt); if (S.crashT > 0 && S.fall) fallGround(); }
   updateSpray(dt); updateSmoke(dt);
   // ghost playback
   if (S.ghost && S.ghost.length > 1 && (S.mode === 'run' || S.mode === 'countdown')) {
@@ -2758,5 +2789,5 @@ if (matchMedia('(pointer:coarse)').matches) {
 })();
 window.claude?.hot?.snapshot?.(() => ({}));
 window.claude?.hot?.ready?.(() => {});
-window.__shop = { STAGE, stageFrame, SHOP, RANKS, applyLook, payRun, celebrate, career, wallet, equipped, audio, openView, dailyDeals, weekPack, PACKS, priceNow, packClick, shopClick, CRATES, cratePool, openCrate, rollTier, owned };
+window.__crash = crash; window.__shop = { STAGE, stageFrame, SHOP, RANKS, applyLook, payRun, celebrate, career, wallet, equipped, audio, openView, dailyDeals, weekPack, PACKS, priceNow, packClick, shopClick, CRATES, cratePool, openCrate, rollTier, owned };
 window.__game = { pickTrack, TRACKS, ALL_TRACKS, makeCourse, genLoop, mulberry, hashStr, stepPhysics, keys, puff, updateSmoke, get chair() { return playerChair; }, get C() { return C; }, renderer, scene, sun, world, camera, applyPose, placeSkier }; window.__S = S; window.__SK = SK; window.__pose = pose;
