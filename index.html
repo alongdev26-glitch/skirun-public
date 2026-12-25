@@ -6,7 +6,7 @@
 <title>SkiRun — daily snowboard run</title>
 <meta name="claude:search" content="A 3D downhill snowboarding game in the browser with one new course every day. Ride the chairlift up, then race the clock down a short fenced slope on a snowboard, drifting for points and dodging rocks. Daily-stage arcade time trial in the spirit of rally racing games, with sector splits, a ghost of your best run, a leaderboard and hidden secrets.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rubik:wght@500;700;900&family=Space+Mono:wght@700&family=Archivo:ital,wght@0,800;1,800;1,900&family=Recursive:wght@500;700&family=Spline+Sans+Mono:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rubik:wght@500;700;900&family=Space+Mono:wght@700&family=Inter:wght@500;600&family=Archivo:ital,wght@0,800;1,800;1,900&family=Recursive:wght@500;700&family=Spline+Sans+Mono:wght@700&display=swap" rel="stylesheet">
 <style>
   :root{--red:#1d5fd1;--paper:#ffffff;--ink:#0a1f3d;--grey:#0e2a52;--dark:#0a1f3d;--green:#25b350}
   *{box-sizing:border-box;margin:0;padding:0;min-width:0}
@@ -84,7 +84,7 @@
   @media(max-width:600px){.ptitle{font-size:34px}.ptab{font-size:18px;padding:9px 4px}.pbtn{font-size:22px;padding:12px 16px}.pwrap{padding:16px}}
   @media(max-height:480px){.pwrap{padding:12px 16px;gap:10px}.ptitle{font-size:30px}.pclose{width:42px;height:42px}.pbtn{font-size:20px;padding:9px 14px}.ppane{gap:7px}.ptab{font-size:17px;padding:7px 4px}}
   /* coins, chips, shop, profile */
-  .cn{display:inline-block;width:1em;height:1em;background:url(assets/coin/coin_icon.png) center/contain no-repeat,radial-gradient(circle,#ffe08a 0 45%,#e0a92a 48% 68%,transparent 70%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));vertical-align:-.14em;margin-right:.3em}
+  .cn{display:inline-block;width:1em;height:1em;background:url(assets/coin/coin.svg) center/contain no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));vertical-align:-.14em;margin-right:.3em}
   .chips{display:flex;justify-content:center;gap:10px;margin-top:-4px}
   .chip{background:var(--paper);color:var(--ink);font:400 22px/1 Anton,Impact,sans-serif;padding:8px 14px;border:0;transform:skew(-6deg);display:flex;align-items:center;cursor:default}
   button.chip{cursor:pointer}.chip.rank{background:var(--red);color:#fff}
@@ -267,9 +267,29 @@
   body.racing:not(.touch) #gauge{bottom:auto;top:64px;left:10px;right:auto;transform:scale(.72);transform-origin:left top}
   @media(max-width:420px){.tpad{width:72px;height:72px}.tpad svg{width:32px;height:32px}#tl{left:10px}#tr{left:92px}#tk{right:110px;width:62px;height:62px;font-size:14px;bottom:calc(24px + env(safe-area-inset-bottom))}#tg{right:10px;width:92px;height:92px}#tb{right:18px;width:76px;height:76px;bottom:calc(120px + env(safe-area-inset-bottom))}}
   body.touch #chainBox{bottom:150px}
-  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0e2a52;flex-direction:column;gap:16px}
-  #loading .ant{font-size:64px;line-height:.85;text-align:center}
-  #loadbar{width:240px;height:8px;background:rgba(255,255,255,.12);overflow:hidden}#loadbar i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+  /* main tabs */
+  #mainTabs{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:30;width:min(520px,100%);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#0a1628;border-top:2px solid #1d5fd1;box-shadow:0 -8px 24px rgba(0,0,0,.35);pointer-events:auto}
+  @media(min-width:560px){#mainTabs{border:2px solid #1d5fd1;border-bottom:0;border-radius:18px 18px 0 0}}
+  #mainTabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;border:0;border-radius:12px;background:#16253b;color:#c9d6ee;font:400 17px/1 Anton,Impact,sans-serif;letter-spacing:.4px;cursor:pointer;transition:background .12s,color .12s}
+  #mainTabs svg{width:24px;height:24px}#mainTabs button:hover{background:#22375a;color:#fff}#mainTabs button:focus-visible{outline:3px solid #79acff;outline-offset:1px}
+  #mainTabs [data-t=shop] svg{color:#facc15}#mainTabs [data-t=profile] svg{color:#79acff}
+  #mainTabs button.on{background:#1d5fd1;color:#fff}#mainTabs button.on svg{color:#fff}
+  #menu,#profile{padding-bottom:104px}
+  .chip.coin{cursor:pointer;gap:8px;padding:5px 8px 5px 10px}.chip.coin .cn{width:32px;height:32px;margin:0;transform:skew(6deg)}.chip.coin .plus{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#1d5fd1;color:#fff;font:700 20px/1 Rubik,sans-serif}
+  /* loading screen: full picture, navy fade at the bottom, live bar */
+  #loading{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;overflow:hidden;background:#041024;color:#fff;font-family:Inter,Rubik,system-ui,sans-serif}
+  #loading .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;user-select:none;pointer-events:none}
+  /* on a tall phone a full-height picture would cut the title off, so it is sized to the title and fades into the navy */
+  @media(max-aspect-ratio:1/1){#loading .art{height:min(100%,155vw);-webkit-mask-image:linear-gradient(#000 60%,transparent 92%);mask-image:linear-gradient(#000 60%,transparent 92%)}}
+  #loading .scrim{position:relative;z-index:1;box-sizing:border-box;width:100%;padding:64px 24px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;background:linear-gradient(to top,#041024 0%,#06152d 58%,rgba(6,21,45,.85) 78%,rgba(6,21,45,0) 100%)}
+  #loading .box{width:100%;max-width:576px;display:flex;flex-direction:column;align-items:center;gap:12px}
+  #loading .line{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:14px;line-height:20px;font-weight:600;letter-spacing:.025em}
+  #loadTxt{text-transform:uppercase;letter-spacing:.14em}#loadMb{color:#7dd3fc;font-variant-numeric:tabular-nums}
+  #loadbar{box-sizing:border-box;width:100%;height:14px;padding:2px;border-radius:999px;background:#1a3052;border:1px solid rgba(56,189,248,.3);overflow:hidden}
+  #loadbar i{display:block;width:100%;height:100%;border-radius:999px;transform-origin:left center;transform:scaleX(0);transition:transform .12s linear;background:linear-gradient(90deg,#1d68e8 0%,#38bdf8 100%);box-shadow:0 0 14px rgba(56,189,248,.45)}
+  #loading .hint{margin:8px 0 0;font-size:12px;line-height:16px;letter-spacing:.025em;text-align:center;color:rgba(203,213,225,.85)}
+  #loadErr{max-width:420px;text-align:center;font-size:14px;line-height:1.45;color:#ffd0cb}
+  @media(max-width:639px){#loading .line{font-size:12px;line-height:16px}}
   @media(max-width:600px){.logo{font-size:60px}.play{font-size:42px}#timer{font-size:28px}#gauge{transform:scale(.75);transform-origin:right bottom}#piste{display:none}#count{font-size:110px}
     #timeBox{min-width:0;padding:8px 14px 6px;top:8px}#timeLbl{font-size:11px;letter-spacing:2px}#sectors{width:150px}
     #menuBtnHud{font-size:16px;padding:8px 11px;top:10px;left:8px}#driftBox{top:96px;right:6px;min-width:84px;padding:6px 10px}
@@ -299,7 +319,15 @@
 </script>
 </head>
 <body>
-<div id="loading"><div class="ant">SKI<br>RUN</div><div id="loadbar"><i></i></div><div id="loadTxt" style="font-size:14px;opacity:.7">Loading the 3D engine</div><div id="loadErr" style="display:none;max-width:300px;text-align:center;font-size:14px;line-height:1.4;color:#ffb4ae"></div><button id="reloadBtn" style="display:none;font:400 20px Anton,sans-serif;background:#1d5fd1;color:#fff;border:0;padding:12px 26px;cursor:pointer" onclick="location.reload()">TRY AGAIN</button></div>
+<div id="loading">
+  <img class="art" src="assets/ui/loading.webp" alt="SKI RUN" fetchpriority="high">
+  <div class="scrim"><div class="box">
+    <div class="line"><span id="loadTxt">Loading...</span><span id="loadMb">0.0 MB</span></div>
+    <div id="loadbar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+    <p class="hint">↑ gas · ↓ brake · ← → steer · Space to drift</p>
+    <div id="loadErr" style="display:none"></div><button id="reloadBtn" style="display:none;font:400 20px Anton,sans-serif;background:#1d5fd1;color:#fff;border:0;padding:12px 26px;cursor:pointer" onclick="location.reload()">TRY AGAIN</button>
+  </div></div>
+</div>
 <script>
 (function () {
   function fail(msg) { var e = document.getElementById('loadErr'); if (!e || window.__gameReady) return; if (/webgl/i.test(msg)) { window.__noGL = 1; msg = '3D graphics are turned off in this browser right now. Close the browser completely and open it again, or open this page in Chrome.'; } else if (window.__noGL) return; e.style.display = 'block'; e.textContent = msg; document.getElementById('reloadBtn').style.display = 'block'; }
@@ -345,7 +373,7 @@
 <div id="menu" class="screen hidden">
   <div class="wrap">
     <div class="logo ant">SKI<br>RUN<small>DAILY</small></div>
-    <div class="chips"><button class="chip rank" id="chipRank">ROOKIE</button><div class="chip"><i class="cn"></i><b id="walletMenu">0</b></div></div>
+    <div class="chips"><button class="chip rank" id="chipRank">ROOKIE</button><button class="chip coin" id="coinChip" aria-label="Your coins. Open the coins page"><i class="cn"></i><b id="walletMenu">0</b><span class="plus" aria-hidden="true">+</span></button></div>
     <div class="row">
       <div class="card">
         <h3 class="ant">Leaderboard <span class="tag" id="lbTag">TODAY</span></h3>
@@ -360,10 +388,6 @@
     </div>
     <div class="tracks hidden" id="trackPick"></div>
     <button class="play" id="playBtn"><span>PLAY NOW</span><svg viewBox="0 0 24 24"><path d="M8 3l10 9-10 9" fill="none" stroke="#fff" stroke-width="3.5"/></svg></button>
-    <div class="row">
-      <button class="sub darkb" id="shopBtn"><span>SHOP</span><span style="font-family:Rubik;font-size:14px;opacity:.7">Daily deals + your gear</span></button>
-      <button class="sub light" id="profileBtn"><span>PROFILE</span><span style="font-family:Rubik;font-size:14px;opacity:.7">Your rank and stats</span></button>
-    </div>
     <div class="row hidden">
       <button class="sub darkb" id="practiceBtn"><span>PRACTICE</span><span style="font-family:Rubik;font-size:14px;opacity:.7">Random course</span></button>
       <button class="sub light" id="boardBtn"><span>RECORDS</span><span style="font-family:Rubik;font-size:14px;opacity:.7">Your best runs</span></button>
@@ -373,6 +397,12 @@
     </div>
   </div>
 </div>
+
+<nav id="mainTabs" class="hidden" aria-label="Main tabs">
+  <button data-t="menu" id="homeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l7-13 4 7 2-3 5 9zM10 7V3l4 1.500-4 1.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>PLAY</span></button>
+  <button data-t="shop" id="shopBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v9h16v-9M3 9l2-5h14l2 5a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>SHOP</span></button>
+  <button data-t="profile" id="profileBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-9 16-9 16 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>PROFILE</span></button>
+</nav>
 
 <div id="results" class="screen hidden">
   <div class="wrap">
@@ -422,7 +452,6 @@
     <div class="card prank"><div class="pbadge ant" id="pfLv">1</div><div class="pinfo"><span class="ant" id="pfRank">ROOKIE</span><div class="pbar"><i id="pfBar"></i></div><small id="pfNext"></small></div></div>
     <div class="stats" id="pfStats"></div>
     <div class="card"><h3 class="ant">Ranks</h3><table class="lb" id="pfRanks"></table></div>
-    <div class="row"><button class="sub light" id="profileClose"><span>BACK</span></button></div>
   </div>
 </div>
 
@@ -459,6 +488,6 @@
   <div class="tpad" id="tg">GAS</div>
 </div>
 <div id="fade"></div>
-<script type="module" src="game.js?v=71"></script>
+<script type="module" src="game.js?v=74"></script>
 </body>
 </html>

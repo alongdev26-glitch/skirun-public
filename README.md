@@ -32,4 +32,4 @@ The page also loads three.js (MIT) from jsDelivr and fonts from Google Fonts.
 
 ## License
 
-The code is under the [MIT License](LICENSE). The files in `assets/` were made by the creators listed above and are CC0.
+The code is under the [MIT License](LICENSE). The files in `assets/` were made by the creators listed above and are CC0. Two exceptions: the coin (`assets/coin`) was drawn for this game and is under the MIT License like the code, and the loading screen picture (`assets/ui/loading.webp`) belongs to the game and is not free to reuse.

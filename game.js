@@ -161,7 +161,7 @@ const loadbar = $('loadbar').firstElementChild;
 const manager = new THREE.LoadingManager();
 // real download progress (bytes), shown under the bar: phones on mobile data need to see it moving
 const DL = { got: 0, total: 1.95e6 };
-function showDL() { const f = Math.min(0.99, DL.got / DL.total); loadbar.style.width = (f * 100).toFixed(1) + '%'; $('loadTxt').textContent = 'Loading ' + (DL.got / 1e6).toFixed(1) + ' / ' + (DL.total / 1e6).toFixed(1) + ' MB'; }
+function showDL(done) { const f = done ? 1 : Math.min(0.99, DL.got / DL.total), t = (DL.total / 1e6).toFixed(1); loadbar.style.transform = `scaleX(${f})`; loadbar.parentElement.setAttribute('aria-valuenow', Math.round(f * 100)); $('loadMb').textContent = `${(done ? DL.total / 1e6 : Math.min(DL.got, DL.total) / 1e6).toFixed(1)} / ${t} MB`; $('loadTxt').textContent = done ? 'Ready!' : 'Loading...'; }
 async function getBytes(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
   if (!r.body || !r.body.getReader) { const b = new Uint8Array(await r.arrayBuffer()); DL.got += b.length; showDL(); return b; }
@@ -449,11 +449,8 @@ const COIN_MATS = [goldMat, coinFaceMat, coinFaceMat];
 const coinMesh = () => { const m = new THREE.Mesh(COIN_G, COIN_MATS); m.userData.shared = true; return m; };
 async function loadCoin() {
   try {
-    const [cb, nb] = await Promise.all([getBytes('assets/coin/coin_col.jpg'), getBytes('assets/coin/coin_nor.jpg')]);
-    const tl = new THREE.TextureLoader(), mk = (b) => tl.loadAsync(URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })));
-    const [ct, nt] = await Promise.all([mk(cb), mk(nb)]);
-    ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = nt.anisotropy = 4;
-    coinFaceMat.map = ct; coinFaceMat.normalMap = nt; coinFaceMat.normalScale.set(1.4, 1.4); coinFaceMat.needsUpdate = true;
+    const ct = await new THREE.TextureLoader().loadAsync('assets/coin/coin.svg');
+    ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 4; coinFaceMat.map = ct; coinFaceMat.color.set('#fff'); coinFaceMat.needsUpdate = true;
   } catch (e) { console.warn('coin', e); }
 }
 const poleMat = new THREE.MeshStandardMaterial({ color: '#222', roughness: .4, metalness: .6 });
@@ -1684,6 +1681,8 @@ function toast(text, cls = '') {
 // ---------------------------------------------------------------- physics
 const DRIFT_MIN_SPEED = 7;
 const DRIFT_POWER = 1; // how hard a drift pulls you round the bend (2.5 turns about twice as fast)
+const AUTO_POWER = 1.3; // the same for the drift that starts by itself off the gas
+const BEND_PULL = 4, BEND_MAX = 1.8; // turning the way the track goes: how firmly he follows the bend, and the most it may turn him (rad/s)
 const VMAX = 40, TOP = 25; // VMAX shapes the pull; TOP is the hard limit: 90 km/h, downhill too
 // five gears: each one pulls hard low down and fades toward the top of its band; shifting cuts the power for a moment
 const GEARS = [0, 7.5, 12.5, 17, 21, 99]; // band edges in m/s
@@ -1733,12 +1732,13 @@ function physics(dt) {
   if (S.gear === 5) S.rpm = clamp((f - GEARS[4]) / (TOP - GEARS[4]), 0, 1);
   if (S.shiftT > 0) S.shiftT -= dt;
   if (gas && !S.air && S.shiftT <= 0) f += (hand ? 1.4 : 1) * GEAR_PULL[S.gear - 1] * (1 - 0.35 * S.rpm) * Math.max(0, 1 - f / VMAX) * dt;
-  if (brake) f -= Math.sign(f) * Math.min(Math.abs(f), 18 * dt);
+  if (brake) { f -= Math.sign(f) * Math.min(Math.abs(f), 18 * dt); l -= Math.sign(l) * Math.min(Math.abs(l), 18 * dt); } // stops sideways sliding too
   if (brake && f < 0.5 && !gas) f = Math.max(f - 4 * dt, -5); // creep backwards
 
   // grip: carving holds the line, handbrake / power-over lets the tail swing out
-  const kGrip = S.air ? 0 : crashing ? 2 : hand ? DRIFT_POWER * (2.1 + 1.2 * bite) : finishing ? 3 : 8;
-  const maxLat = crashing ? 8 : hand ? DRIFT_POWER * (11 + 29 * bite) : (gas && Math.abs(S.steer) > 0.5 ? 10 : 13);
+  const drift = S.auto ? AUTO_POWER : DRIFT_POWER;
+  const kGrip = S.air ? 0 : crashing ? 2 : hand ? drift * (2.1 + 1.2 * bite) : finishing ? 3 : 8;
+  const maxLat = crashing ? 8 : hand ? drift * (11 + 29 * bite) : (gas && Math.abs(S.steer) > 0.5 ? 16 : 19);
   const sBefore = Math.hypot(f, l);
   const dl = Math.min(Math.abs(l), Math.min(Math.abs(l) * kGrip, maxLat) * dt);
   l -= Math.sign(l) * dl;
@@ -1749,6 +1749,11 @@ function physics(dt) {
     const sc = target / s2; f *= sc; l *= sc;
   }
   S.vx = f * dx + l * nx; S.vz = f * dz + l * nz;
+  // turning the way the track goes: he follows the bend ahead instead of flying straight on. Never turns by itself, and never past the line of the track.
+  if (steer && !S.air && sp0 > 5) {
+    const j = at(S.ti + Math.round(6 + sp0 * 0.45)); let need = Math.atan2(C.X[j] - S.x, C.Z[j] - S.z) - Math.atan2(S.vx, S.vz); while (need > Math.PI) need -= 2 * Math.PI; while (need < -Math.PI) need += 2 * Math.PI;
+    if (need * steer > 0 && Math.abs(need) < 1.7) { const r = clamp(need * BEND_PULL, -BEND_MAX, BEND_MAX) * Math.abs(S.steer) * dt, c = Math.cos(r), n = Math.sin(r), x = S.vx; S.vx = x * c + S.vz * n; S.vz = S.vz * c - x * n; S.th += r; }
+  }
 
   // the little rolls in the snow still nudge you
   // hills: uphill slows you down, downhill speeds you up
@@ -2269,7 +2274,7 @@ function frame(now) {
 }
 
 // ---------------------------------------------------------------- UI
-function showScreen(id) { if (STAGE.on && id !== 'shop') stageLeave(); for (const s of ['menu', 'results', 'board', 'shop', 'profile']) $(s).classList.toggle('hidden', s !== id); if (id) $('hud').classList.add('hidden'); }
+function showScreen(id) { if (STAGE.on && id !== 'shop') stageLeave(); for (const s of ['menu', 'results', 'board', 'shop', 'profile']) $(s).classList.toggle('hidden', s !== id); if (id) $('hud').classList.add('hidden'); const tabs = id === 'menu' || id === 'profile'; $('mainTabs').classList.toggle('hidden', !tabs); if (tabs) for (const b of $('mainTabs').children) { const on = b.dataset.t === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } }
 function buildMenu() {
   const runs = store.get('runs.' + dayKey + '.' + S.diff, []).slice().sort((a, b) => a.time - b.time);
   $('trackPick').innerHTML = TRACKS.map((k, n) => { const b = store.get('best.' + dayKey + '.' + k, null); return `<button class="trk${k === S.diff ? ' sel' : ''}" data-k="${k}"><b class="ant">${n + 1} · ${DIFFS[k].name}</b><span>${DIFFS[k].tag}</span><span class="t">${b ? fmt(b.time) : 'no time yet'}</span></button>`; }).join('');
@@ -2699,7 +2704,8 @@ function buildProfile() {
 }
 $('profileBtn').onclick = () => { audio.init(); buildProfile(); showScreen('profile'); };
 $('chipRank').onclick = () => $('profileBtn').click();
-$('profileClose').onclick = () => openMenu();
+$('homeBtn').onclick = () => { if ($('menu').classList.contains('hidden')) openMenu(); };
+$('coinChip').onclick = () => { audio.init(); showScreen('shop'); openView('coins'); };
 $('menuBtnHud').onclick = () => (S.mode === 'run' || S.mode === 'countdown' ? pauseGame() : openMenu());
 
 // ---- pause menu: freezes the run; resume, restart, quit, sound and settings, today's leaderboard
@@ -2781,6 +2787,7 @@ if (matchMedia('(pointer:coarse)').matches) {
   window.__gameReady = true; applyLook();
   const firstGesture = () => { audio.init(); audio.music(S.mode === 'menu' || S.mode === 'results' ? 'menu' : 'race'); removeEventListener('pointerdown', firstGesture); removeEventListener('keydown', firstGesture); };
   addEventListener('pointerdown', firstGesture); addEventListener('keydown', firstGesture);
+  showDL(true); await new Promise((r) => setTimeout(r, 350)); // let him see it reach the end
   $('loading').classList.add('hidden');
   openMenu();
   camera.position.set(0, 110, 170); camera.lookAt(0, 0, 0);
