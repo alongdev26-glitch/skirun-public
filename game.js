@@ -1683,7 +1683,7 @@ function toast(text, cls = '') {
 
 // ---------------------------------------------------------------- physics
 const DRIFT_MIN_SPEED = 7;
-const DRIFT_POWER = 2.5; // how hard a drift pulls you round the bend (2.5 here turns about twice as fast as 1)
+const DRIFT_POWER = 1; // how hard a drift pulls you round the bend (2.5 turns about twice as fast)
 const VMAX = 40, TOP = 25; // VMAX shapes the pull; TOP is the hard limit: 90 km/h, downhill too
 // five gears: each one pulls hard low down and fades toward the top of its band; shifting cuts the power for a moment
 const GEARS = [0, 7.5, 12.5, 17, 21, 99]; // band edges in m/s
@@ -1712,7 +1712,7 @@ function physics(dt) {
   // steering: needs a bit of speed, quicker with the handbrake pulled
   // the faster you go, the harder the drift bites: it keeps pulling you round the bend instead of letting you fly off
   const bite = hand ? smooth(9, TOP, sp0) : 0;
-  const rate = (hand ? 4.4 + 0.8 * bite : 2.3) * (0.3 + 0.7 * smooth(0, 7, sp0)) / (1 + sp0 * 0.004);
+  const rate = (hand ? 3.8 + 0.8 * bite : 2.3) * (0.3 + 0.7 * smooth(0, 7, sp0)) / (1 + sp0 * 0.004);
   // slip angle between board and travel direction (signed); limit how far a drift can swing,
   // and let the board straighten itself toward the travel direction when you ease off
   let slip = 0;
