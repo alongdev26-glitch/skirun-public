@@ -278,9 +278,9 @@
   .chip.coin{cursor:pointer;gap:8px;padding:5px 8px 5px 10px}.chip.coin .cn{width:32px;height:32px;margin:0;transform:skew(6deg)}.chip.coin .plus{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#1d5fd1;color:#fff;font:700 20px/1 Rubik,sans-serif}
   /* loading screen: full picture, navy fade at the bottom, live bar */
   #loading{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;overflow:hidden;background:#041024;color:#fff;font-family:Inter,Rubik,system-ui,sans-serif}
-  #loading .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;user-select:none;pointer-events:none}
-  /* on a tall phone a full-height picture would cut the title off, so it is sized to the title and fades into the navy */
-  @media(max-aspect-ratio:1/1){#loading .art{height:min(100%,155vw);-webkit-mask-image:linear-gradient(#000 60%,transparent 92%);mask-image:linear-gradient(#000 60%,transparent 92%)}}
+  /* the whole picture is always visible: it gets the room above the bar, and a blurred copy fills what is left around it */
+  #loading .back{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(24px) brightness(.55);pointer-events:none}
+  #loading .art{position:relative;z-index:1;flex:1 1 0;min-height:0;width:100%;object-fit:contain;object-position:center;filter:drop-shadow(0 8px 28px rgba(4,16,36,.6));user-select:none;pointer-events:none}
   #loading .scrim{position:relative;z-index:1;box-sizing:border-box;width:100%;padding:64px 24px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;background:linear-gradient(to top,#041024 0%,#06152d 58%,rgba(6,21,45,.85) 78%,rgba(6,21,45,0) 100%)}
   #loading .box{width:100%;max-width:576px;display:flex;flex-direction:column;align-items:center;gap:12px}
   #loading .line{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:14px;line-height:20px;font-weight:600;letter-spacing:.025em}
@@ -289,6 +289,7 @@
   #loadbar i{display:block;width:100%;height:100%;border-radius:999px;transform-origin:left center;transform:scaleX(0);transition:transform .12s linear;background:linear-gradient(90deg,#1d68e8 0%,#38bdf8 100%);box-shadow:0 0 14px rgba(56,189,248,.45)}
   #loading .hint{margin:8px 0 0;font-size:12px;line-height:16px;letter-spacing:.025em;text-align:center;color:rgba(203,213,225,.85)}
   #loadErr{max-width:420px;text-align:center;font-size:14px;line-height:1.45;color:#ffd0cb}
+  @media(max-height:520px){#loading .scrim{padding:18px 24px 14px}#loading .box{gap:8px}#loading .hint{margin:0}}
   @media(max-width:639px){#loading .line{font-size:12px;line-height:16px}}
   @media(max-width:600px){.logo{font-size:60px}.play{font-size:42px}#timer{font-size:28px}#gauge{transform:scale(.75);transform-origin:right bottom}#piste{display:none}#count{font-size:110px}
     #timeBox{min-width:0;padding:8px 14px 6px;top:8px}#timeLbl{font-size:11px;letter-spacing:2px}#sectors{width:150px}
@@ -320,6 +321,7 @@
 </head>
 <body>
 <div id="loading">
+  <img class="back" src="assets/ui/loading.webp" alt="">
   <img class="art" src="assets/ui/loading.webp" alt="SKI RUN" fetchpriority="high">
   <div class="scrim"><div class="box">
     <div class="line"><span id="loadTxt">Loading...</span><span id="loadMb">0.0 MB</span></div>
