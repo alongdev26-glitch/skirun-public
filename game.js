@@ -102,13 +102,17 @@ const audio = {
     let b = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b = (b + 0.02 * w) / 1.02; d[i] = b * 3.5 + w * 0.15; }
     const mk = (type, f, q) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const gn = c.createGain(); gn.gain.value = 0; s.connect(fl).connect(gn).connect(this.master); s.start(); return gn; };
     this.master = c.createGain(); this.master.gain.value = this.on ? 0.7 : 0; this.master.connect(c.destination);
-    this.musicG = c.createGain(); this.musicG.gain.value = this.musicOn ? 0.36 : 0; this.musicG.connect(this.master);
+    this.musicG = c.createGain(); this.musicG.gain.value = this.musicOn ? 0.55 : 0; this.musicG.connect(this.master);
     this.wind = mk('lowpass', 500, 0.5); this.carve = mk('bandpass', 1800, 0.8); this.scrape = mk('highpass', 2500, 0.4);
     // recorded loops replace the synth carve / scrape once decoded
     for (const [n, raw] of Object.entries(this.raw)) {
       c.decodeAudioData(raw.slice().buffer).then((b) => {
         this.buf[n] = b;
         if (n === this.want && this.cur !== n) this.music(n);
+        if (n === 'air') { // mountain wind and a far bird, always there behind everything (the file holds 24 s plus a bit of its own start)
+          const src = c.createBufferSource(); src.buffer = b; src.loop = true; src.loopStart = 0.2; src.loopEnd = 24.2;
+          this.airG = c.createGain(); this.airG.gain.value = 0; src.connect(this.airG).connect(this.master); src.start(0, 0.2); this.airLevel();
+        }
         if (n === 'carve' || n === 'drift') {
           const src = c.createBufferSource(); src.buffer = b; src.loop = true; src.loopStart = 0.06; src.loopEnd = b.duration - 0.06;
           const g = c.createGain(); g.gain.value = 0; src.connect(g).connect(this.master); src.start();
@@ -139,8 +143,9 @@ const audio = {
   // background music: one original loop for the menu, one for the run; crossfades between them
   musicOn: store.get('music', true), want: null, cur: null, mSrc: null, mGain: null,
   LOOPS: { menu: 20.0, race: 30.967732426 },
+  airLevel() { if (this.airG) this.airG.gain.setTargetAtTime(this.want === 'race' ? 0.3 : 0.55, this.ctx.currentTime, 0.6); },
   music(name) {
-    this.want = name;
+    this.want = name; this.airLevel();
     if (!this.ctx || this.cur === name) return;
     const c = this.ctx, t = c.currentTime;
     if (name && !this.buf[name]) return; // starts once decoded
@@ -151,7 +156,7 @@ const audio = {
     const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(name === 'race' ? 0.8 : 1, t, 0.5); s.connect(g).connect(this.musicG); s.start(0, a0);
     this.mSrc = s; this.mGain = g;
   },
-  musicLevel(paused) { if (this.musicG) this.musicG.gain.setTargetAtTime(this.musicOn ? (paused ? 0.14 : 0.36) : 0, this.ctx.currentTime, 0.2); },
+  musicLevel(paused) { if (this.musicG) this.musicG.gain.setTargetAtTime(this.musicOn ? (paused ? 0.2 : 0.55) : 0, this.ctx.currentTime, 0.2); },
   toggleMusic() { this.musicOn = !this.musicOn; store.set('music', this.musicOn); this.musicLevel(!!S.paused); toast(this.musicOn ? 'Music on' : 'Music off', 'small'); },
   toggle() { this.on = !this.on; store.set('sound', this.on); if (this.master) this.master.gain.value = this.on ? 0.7 : 0; toast(this.on ? 'Sound on' : 'Sound off', 'small'); },
 };
@@ -160,7 +165,7 @@ const audio = {
 const loadbar = $('loadbar').firstElementChild;
 const manager = new THREE.LoadingManager();
 // real download progress (bytes), shown under the bar: phones on mobile data need to see it moving
-const DL = { got: 0, total: 1.95e6 };
+const DL = { got: 0, total: 2.91e6 };
 function showDL(done) { const f = done ? 1 : Math.min(0.99, DL.got / DL.total), t = (DL.total / 1e6).toFixed(1); loadbar.style.transform = `scaleX(${f})`; loadbar.parentElement.setAttribute('aria-valuenow', Math.round(f * 100)); $('loadMb').textContent = `${(done ? DL.total / 1e6 : Math.min(DL.got, DL.total) / 1e6).toFixed(1)} / ${t} MB`; $('loadTxt').textContent = done ? 'Ready!' : 'Loading...'; }
 async function getBytes(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
@@ -231,7 +236,7 @@ async function loadHoliday() {
 }
 async function loadSfx() {
   for (const n of ['carve', 'drift', 'beep', 'fall', 'crowd']) { try { audio.raw[n] = await getBytes('assets/sfx/' + n + '.mp3'); } catch (e) { console.warn('sfx', n, e); } }
-  for (const n of ['menu', 'race']) { try { audio.raw[n] = await getBytes('assets/music/' + n + '.mp3'); } catch (e) { console.warn('music', n, e); } }
+  for (const n of ['menu', 'race', 'air']) { try { audio.raw[n] = await getBytes('assets/music/' + n + '.mp3'); } catch (e) { console.warn('music', n, e); } }
 }
 // ---------------------------------------------------------------- outfit from the folder: ski mask + jacket, skinned to the rider's skeleton
 const jacketMat = new THREE.MeshStandardMaterial({ color: '#1a1c22', roughness: .5, metalness: 0, side: THREE.DoubleSide });
