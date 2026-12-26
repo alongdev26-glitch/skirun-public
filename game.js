@@ -2424,7 +2424,7 @@ function itemSwatch(it) {
 }
 const gogglePic = (it) => it.none ? '<svg class="gpic" viewBox="0 0 120 70"><path d="M22 20h76a10 10 0 0110 10v14a14 14 0 01-14 14H76L66 46H54L44 58H26a14 14 0 01-14-14V30a10 10 0 0110-10z" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-dasharray="7 6"/></svg>'
   : `<svg class="gpic" viewBox="0 0 120 70"><defs><linearGradient id="g${it.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="${it.l}"/><stop offset="1" stop-color="${it.l2 || it.l}"/></linearGradient></defs><path d="M0 28h120v16H0z" fill="${it.s}"/><path d="M22 10h76a14 14 0 0114 14v18a18 18 0 01-18 18H78L66 46H54L42 60H26A18 18 0 018 42V24a14 14 0 0114-14z" fill="${it.f}"/><path d="M24 17h72a9 9 0 019 9v15a12 12 0 01-12 12H80L69 39H51L40 53H27a12 12 0 01-12-12V26a9 9 0 019-9z" fill="url(#g${it.id})"/></svg>`;
-const outfitPic = (it) => `<svg class="opic" viewBox="0 0 100 100"><path d="M36 14l14 7 14-7 26 17-13 20-9-6v43H32V45l-9 6-13-20z" fill="${it.j}" stroke="rgba(255,255,255,.75)" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 21v67" stroke="rgba(255,255,255,.5)" stroke-width="2.5"/><circle cx="50" cy="15" r="11" fill="${it.m}" stroke="rgba(255,255,255,.75)" stroke-width="2.5"/></svg>`;
+const outfitPic = (it) => `<img class="opic" src="assets/shop/${it.id}.webp" alt="" draggable="false">`; // photo of the jacket itself in this suit's colour
 function itemPic(it, big, cat = shopCat) {
   if (cat === 'board') return BOARD_PICS[it.id] ? `<img class="${big ? '' : 'bpic'}" src="${BOARD_PICS[it.id]}" alt="">` : `<span class="bpic wait"></span>`;
   if (cat === 'goggle') return gogglePic(it);
