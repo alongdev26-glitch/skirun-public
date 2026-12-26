@@ -22,16 +22,16 @@ const SYM = {
 };
 // ten track designs; every day three of them are on (each layout is also new every day)
 const DIFFS = {
-  trk0: { name: 'Pine Circuit', tag: 'Hairpins + jumps', W: 9, len: 1500, kMin: 9, kMax: 11, wig: 7, grade: 0.10, ramps: 4, rocks: 0, gates: 0, pen: 0 },
-  trk1: { name: 'Ridge Run', tag: 'Big hills', W: 10, len: 1400, kMin: 7, kMax: 9, wig: 7.5, grade: 0.15, ramps: 3, rocks: 0, gates: 0, pen: 0 },
-  trk2: { name: 'Kicker Valley', tag: 'Jump park', W: 9, len: 1400, kMin: 8, kMax: 10, wig: 6, grade: 0.07, ramps: 7, rocks: 0, gates: 0, pen: 0 },
-  trk3: { name: 'Frost Snake', tag: 'Endless S-bends', W: 9, len: 1350, kMin: 7, kMax: 8, wig: 9, grade: 0.08, ramps: 2, rocks: 0, gates: 0, pen: 0 },
-  trk4: { name: 'Glacier Drop', tag: 'Steep + fast', W: 10, len: 1350, kMin: 7, kMax: 8, wig: 5, grade: 0.18, ramps: 2, rocks: 0, gates: 0, pen: 0 },
-  trk5: { name: 'Hairpin Hollow', tag: 'Tight corners', W: 9, len: 1580, kMin: 10, kMax: 11, wig: 4, grade: 0.08, ramps: 2, rocks: 0, gates: 0, pen: 0 },
-  trk6: { name: 'Avalanche Alley', tag: 'Hills + kickers', W: 9, len: 1500, kMin: 8, kMax: 9, wig: 6, grade: 0.14, ramps: 5, rocks: 0, gates: 0, pen: 0 },
-  trk7: { name: 'Blizzard Bends', tag: 'Narrow + twisty', W: 8, len: 1400, kMin: 9, kMax: 10, wig: 8, grade: 0.09, ramps: 3, rocks: 0, gates: 0, pen: 0 },
-  trk8: { name: 'Summit Sprint', tag: 'Fast sweepers', W: 10, len: 1420, kMin: 6, kMax: 7, wig: 6, grade: 0.12, ramps: 3, rocks: 0, gates: 0, pen: 0 },
-  trk9: { name: 'Icefall Loop', tag: 'A bit of everything', W: 9, len: 1500, kMin: 9, kMax: 10, wig: 7, grade: 0.13, ramps: 5, rocks: 0, gates: 0, pen: 0 },
+  trk0: { name: 'Pine Circuit', tag: 'Hairpins + jumps', W: 7.5, len: 1700, kMin: 10, kMax: 12, rMin: 7.5, rMax: 13, wig: 7, grade: 0.10, ramps: 4, rocks: 0, gates: 0, pen: 0 },
+  trk1: { name: 'Ridge Run', tag: 'Big hills', W: 8, len: 1620, kMin: 8, kMax: 10, rMin: 7.5, rMax: 13, wig: 7.5, grade: 0.15, ramps: 3, rocks: 0, gates: 0, pen: 0 },
+  trk2: { name: 'Kicker Valley', tag: 'Jump park', W: 7.5, len: 1700, kMin: 9, kMax: 11, rMin: 7.5, rMax: 13, wig: 6, grade: 0.07, ramps: 7, rocks: 0, gates: 0, pen: 0 },
+  trk3: { name: 'Frost Snake', tag: 'Endless S-bends', W: 7.5, len: 1600, kMin: 8, kMax: 9, rMin: 7.5, rMax: 13, wig: 9, grade: 0.08, ramps: 2, rocks: 0, gates: 0, pen: 0 },
+  trk4: { name: 'Glacier Drop', tag: 'Steep + fast', W: 8, len: 1700, kMin: 8, kMax: 9, rMin: 7.5, rMax: 13, wig: 5, grade: 0.18, ramps: 2, rocks: 0, gates: 0, pen: 0 },
+  trk5: { name: 'Hairpin Hollow', tag: 'Tight corners', W: 7.5, len: 1690, kMin: 11, kMax: 12, rMin: 7.5, rMax: 13, wig: 4, grade: 0.08, ramps: 2, rocks: 0, gates: 0, pen: 0 },
+  trk6: { name: 'Avalanche Alley', tag: 'Hills + kickers', W: 7.5, len: 1620, kMin: 9, kMax: 10, rMin: 7.5, rMax: 13, wig: 6, grade: 0.14, ramps: 5, rocks: 0, gates: 0, pen: 0 },
+  trk7: { name: 'Blizzard Bends', tag: 'Narrow + twisty', W: 6.5, len: 1660, kMin: 10, kMax: 11, rMin: 7.5, rMax: 13, wig: 8, grade: 0.09, ramps: 3, rocks: 0, gates: 0, pen: 0 },
+  trk8: { name: 'Summit Sprint', tag: 'Fast sweepers', W: 8, len: 1580, kMin: 7, kMax: 8, rMin: 7.5, rMax: 13, wig: 6, grade: 0.12, ramps: 3, rocks: 0, gates: 0, pen: 0 },
+  trk9: { name: 'Icefall Loop', tag: 'A bit of everything', W: 7.5, len: 1660, kMin: 10, kMax: 11, rMin: 7.5, rMax: 13, wig: 7, grade: 0.13, ramps: 5, rocks: 0, gates: 0, pen: 0 },
 };
 const ALL_TRACKS = Object.keys(DIFFS);
 const TRACKS = (() => { // one track a day: all ten come around every ten days
@@ -741,9 +741,9 @@ function genLoop(rnd, P) {
     const d1 = [(P1[0] - P0[0]) / l1, (P1[1] - P0[1]) / l1], d2 = [(P2[0] - P1[0]) / l2, (P2[1] - P1[1]) / l2];
     const cross = d1[0] * d2[1] - d1[1] * d2[0], phi = Math.acos(clamp(d1[0] * d2[0] + d1[1] * d2[1], -1, 1));
     if (phi < 0.05) { path.push([P1[0], P1[1]]); continue; }
-    let r = 11 + rnd() * 11;
+    let r = P.rMin + rnd() * (P.rMax - P.rMin);
     const tmax = 0.46 * Math.min(l1, l2); if (r * Math.tan(phi / 2) > tmax) r = tmax / Math.tan(phi / 2);
-    if (r < 10.5) return null;
+    if (r < P.rMin - 0.5) return null;
     const t = r * Math.tan(phi / 2), sg = Math.sign(cross);
     const A = [P1[0] - d1[0] * t, P1[1] - d1[1] * t], n = [-d1[1] * sg, d1[0] * sg], Cc = [A[0] + n[0] * r, A[1] + n[1] * r];
     const a0 = Math.atan2(A[1] - Cc[1], A[0] - Cc[0]), steps = Math.max(2, Math.ceil(r * phi / 0.5));
@@ -789,7 +789,7 @@ function genLoop(rnd, P) {
     KK[i] = d / 4; const R = 1 / Math.max(1e-4, Math.abs(KK[i])); minR = Math.min(minR, R);
   }
   for (let i = 0; i < N; i += 6) if (1 / Math.max(1e-4, Math.abs(KK[i])) < 26) tight++;
-  if (minR < 9.5 || tight < 8 || N < targetLen * 0.8 || N > targetLen * 1.25) return null;
+  if (minR < P.rMin - 1.5 || tight < 8 || N < targetLen * 0.8 || N > targetLen * 1.25) return null;
   // no part of the loop may come close to another part
   for (let i = 0; i < N; i += 3) for (let j = i + 60; j < N; j += 3) {
     if (N - (j - i) < 60) continue;
@@ -1445,7 +1445,8 @@ const keys = {};
 let touchL = false, touchR = false, touchB = false, touchK = false, touchG = false;
 const isTouch = matchMedia('(pointer:coarse)').matches; // phones: auto-gas, tap sides to steer, middle button = drift
 
-function bestKey() { return (S.practice ? 'practice' : dayKey) + '.' + S.diff; }
+const LAYOUT = '.h2'; // changes with the track designs, so times and ghosts of the old layouts are not mixed in
+function bestKey() { return (S.practice ? 'practice' : dayKey) + '.' + S.diff + LAYOUT; }
 function getBest() { return store.get('best.' + bestKey(), null); }
 
 // ---------------------------------------------------------------- shop, coins, ranks
@@ -1685,9 +1686,9 @@ function toast(text, cls = '') {
 
 // ---------------------------------------------------------------- physics
 const DRIFT_MIN_SPEED = 7;
-const DRIFT_POWER = 0.6; // how hard a drift pulls you round the bend
-const AUTO_POWER = 0.75; // the same for the drift that starts by itself off the gas
-const DRIFT_SWING = 0.42; // the angle (rad) where a drift stops swinging the board further out
+const DRIFT_POWER = 0.5; // how hard a drift pulls you round the bend
+const AUTO_POWER = 0.62; // the same for the drift that starts by itself off the gas
+const DRIFT_SWING = 0.36, TURN_SWING = 0.34, SWING_FADE = 0.22; // the angle (rad) where a drift stops swinging the board further out
 const HILL_PULL = 1.7; // extra pull along the track on slopes: climbs cost speed, drops give it back
 const BEND_PULL = 4, BEND_MAX = 1.8; // turning the way the track goes: how firmly he follows the bend, and the most it may turn him (rad/s)
 const VMAX = 40, TOP = 25; // VMAX shapes the pull; TOP is the hard limit: 90 km/h, downhill too
@@ -1718,13 +1719,13 @@ function physics(dt) {
   // steering: needs a bit of speed, quicker with the handbrake pulled
   // the faster you go, the harder the drift bites: it keeps pulling you round the bend instead of letting you fly off
   const bite = hand ? smooth(9, TOP, sp0) : 0;
-  const rate = (hand ? 3 + 0.3 * bite : 2.3) * (0.3 + 0.7 * smooth(0, 7, sp0)) / (1 + sp0 * 0.004);
+  const rate = (hand ? 2.75 + 0.2 * bite : 2.3) * (0.3 + 0.7 * smooth(0, 7, sp0)) / (1 + sp0 * 0.004);
   // slip angle between board and travel direction (signed); limit how far a drift can swing,
   // and let the board straighten itself toward the travel direction when you ease off
   let slip = 0;
   if (sp0 > 2) { const vh = Math.atan2(S.vx, S.vz); slip = S.th - vh; while (slip > Math.PI) slip -= 2 * Math.PI; while (slip < -Math.PI) slip += 2 * Math.PI; }
   let steerRate = S.steer * rate;
-  if (Math.sign(steerRate) === Math.sign(slip) && Math.abs(slip) > (hand ? DRIFT_SWING : 0.75)) steerRate *= Math.max(0, 1 - (Math.abs(slip) - (hand ? DRIFT_SWING : 0.75)) / 0.35);
+  if (Math.sign(steerRate) === Math.sign(slip) && Math.abs(slip) > (hand ? DRIFT_SWING : TURN_SWING)) steerRate *= Math.max(0, 1 - (Math.abs(slip) - (hand ? DRIFT_SWING : TURN_SWING)) / SWING_FADE);
   if (!crashing) {
     S.th += steerRate * dt * (f < -0.5 ? -1 : 1);
     if (sp0 > 2 && f > 0) S.th -= slip * dt * (hand ? 0.6 : 3.8) * (1 - 0.6 * Math.abs(S.steer));
@@ -1827,7 +1828,7 @@ function scoreDrift(dt, sp) {
   if (S.isDrifting) {
     S.calmT = 0; S.chainT += dt;
     S.mult = Math.min(5, 1 + Math.floor(S.chainT / 1.5) * 0.5);
-    S.chain += sp * Math.sin(Math.min(S.driftAngle, 1.3)) * dt * 19 * S.mult;
+    S.chain += sp * Math.sin(Math.min(S.driftAngle, 1.3)) * dt * 23 * S.mult;
   } else if (S.chain > 0) {
     S.calmT += dt;
     if (S.calmT > 0.7) bankDrift();
@@ -2267,7 +2268,7 @@ function frame(now) {
   if (C.yeti && C.yeti.userData) { const w = C.yeti.children.find((c) => c.geometry && c.geometry.type === 'CapsuleGeometry' && c.position.x > 0); if (w) w.rotation.z = 2.4 + Math.sin(now / 200) * 0.4; }
   for (const c of C.coins) if (c.visible) c.rotation.y += dt * 3;
   if (C.flake) C.flake.rotation.y += dt * 0.8;
-  if (S.mode !== 'menu' && S.mode !== 'debug') updateCamera(dt);
+  if (S.mode === 'menu') menuScene(dt); else { if (S.mode !== 'debug') updateCamera(dt); scene.fog.near = 110; scene.fog.far = PHONE ? 300 : 420; }
   cullChunks(camera.position.x, camera.position.z);
   const racing = S.mode === 'run' || S.mode === 'countdown'; if (racing !== S.racingCls) { S.racingCls = racing; document.body.classList.toggle('racing', racing); if (!racing) { touchL = touchR = touchB = touchK = touchG = false; document.querySelectorAll('.tpad.on').forEach((e) => e.classList.remove('on')); } }
   // sun & shadows follow the player
@@ -2284,8 +2285,8 @@ function frame(now) {
 // ---------------------------------------------------------------- UI
 function showScreen(id) { if (STAGE.on && id !== 'shop') stageLeave(); for (const s of ['menu', 'results', 'board', 'shop', 'profile']) $(s).classList.toggle('hidden', s !== id); if (id) $('hud').classList.add('hidden'); const tabs = id === 'menu' || id === 'profile'; $('mainTabs').classList.toggle('hidden', !tabs); if (tabs) for (const b of $('mainTabs').children) { const on = b.dataset.t === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } }
 function buildMenu() {
-  const runs = store.get('runs.' + dayKey + '.' + S.diff, []).slice().sort((a, b) => a.time - b.time);
-  $('trackPick').innerHTML = TRACKS.map((k, n) => { const b = store.get('best.' + dayKey + '.' + k, null); return `<button class="trk${k === S.diff ? ' sel' : ''}" data-k="${k}"><b class="ant">${n + 1} · ${DIFFS[k].name}</b><span>${DIFFS[k].tag}</span><span class="t">${b ? fmt(b.time) : 'no time yet'}</span></button>`; }).join('');
+  const runs = store.get('runs.' + dayKey + '.' + S.diff + LAYOUT, []).slice().sort((a, b) => a.time - b.time);
+  $('trackPick').innerHTML = TRACKS.map((k, n) => { const b = store.get('best.' + dayKey + '.' + k + LAYOUT, null); return `<button class="trk${k === S.diff ? ' sel' : ''}" data-k="${k}"><b class="ant">${n + 1} · ${DIFFS[k].name}</b><span>${DIFFS[k].tag}</span><span class="t">${b ? fmt(b.time) : 'no time yet'}</span></button>`; }).join('');
   $('trackPick').querySelectorAll('.trk').forEach((e) => e.onclick = () => pickTrack(e.dataset.k));
   $('lbTag').textContent = today.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
   $('lbBody').innerHTML = runs.length
@@ -2298,6 +2299,7 @@ function buildMenu() {
   $('stEggs').textContent = Math.min(eggs.length + (store.get('golden', false) ? 1 : 0), 3) + '/3';
 }
 function tickNewTrack() {
+  document.querySelectorAll('#mPack .tleft').forEach((e) => { e.textContent = leftTxt(+e.dataset.end); });
   const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0);
   const d = Math.max(0, Math.floor((m - n) / 1000)), pad = (x) => String(x).padStart(2, '0');
   $('newTrack').textContent = pad(Math.floor(d / 3600)) + ':' + pad(Math.floor(d / 60) % 60) + ':' + pad(d % 60);
@@ -2308,16 +2310,56 @@ function pickTrack(k) {
   S.diff = k; store.set('track', k);
   clearWorld(); resetTrail(); C = null; openMenu();
 }
+// the main screen always shows everything at once, with no scrolling. Sideways: column, rider, pack. Upright: one column above the tabs.
+function fitMenu() {
+  const m = $('menu'), w = m.querySelector('.wrap'); if (m.classList.contains('hidden')) return;
+  const wide = innerWidth >= 560 && innerWidth / innerHeight > 1.15; m.classList.toggle('wide', wide);
+  const top = $('mTop'); if (wide && top.parentNode !== m) m.append(top); else if (!wide && top.parentNode === m) w.firstElementChild.after(top);
+  if (wide) {
+    let z = clamp(Math.min(innerHeight / 430, innerWidth / 900), 0.5, innerHeight > 900 ? 1.6 : 1.2);
+    m.classList.toggle('tall', !PHONE && innerHeight / z > 480);
+    for (let i = 0; i < 4; i++) { w.style.zoom = z; const h = w.getBoundingClientRect().height; if (h <= innerHeight - 20) break; z *= (innerHeight - 20) / h * 0.985; }
+    $('mPack').style.zoom = top.style.zoom = z;
+  } else {
+    m.classList.remove('tall'); top.style.zoom = 1; const room = innerHeight - $('mainTabs').offsetHeight - 24; let z = innerWidth < 560 ? 0.86 : 0.74;
+    for (let i = 0; i < 4; i++) { w.style.zoom = z; const h = w.getBoundingClientRect().height; if (h <= room) break; z *= room / h * 0.985; }
+  }
+}
+addEventListener('resize', fitMenu); document.fonts?.ready.then(fitMenu);
+function menuPack() {
+  const p = weekPack(), b = BOARD_PICS[p.items.board];
+  $('mPack').innerHTML = `<span class="art2" style="background:${p.bg}">${PEAKS}${b ? `<img src="${b}" alt="">` : ''}<span class="tg">WEEKLY PACK</span><span class="nm">${p.name}</span></span><span class="it">${Object.entries(p.items).map(([c, id]) => shopItem(c, id).name + ' ' + CAT_NAME[c].toLowerCase()).join(' · ')}</span><span class="ft"><span>ENDS IN<br>${tick(weekEnd())}</span><b>${hasPack(p) ? 'OWNED' : 'SHOP NOW'}</b></span>`;
+}
+// behind the main screen. Sideways: the rider stands at the start, close up. Upright: a slow circle high above the whole track.
+let menuT = 0;
+function menuScene(dt) {
+  menuT += dt; const wide = $('menu').classList.contains('wide'), i = 5, p = trackPt(i, 0), ty = Math.atan2(C.TX[i], C.TZ[i]);
+  Object.assign(S, { x: p.x, z: p.z, th: ty, vx: 0, vz: 0, vy: 0, vyG: 0, air: false, crashT: 0, steer: 0 }); S.y = C.G(p.x, p.z);
+  Object.assign(pose, { sit: 0, tuck: 0, drift: 0, lean: 0, crouch: 0.14 + Math.sin(menuT * 1.8) * 0.05 });
+  SK.root.visible = true; SK.body.rotation.set(0, 0, 0); SK.root.position.set(p.x, S.y, p.z); SK.root.rotation.set(0, ty + 0.75 + Math.sin(menuT * 0.35) * 0.3, 0); applyPose(dt);
+  if (wide) {
+    scene.fog.near = 110; scene.fog.far = PHONE ? 300 : 420;
+    const a = ty + 0.28 + Math.sin(menuT * 0.12) * 0.1, d = 4.6, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; // in front of him, looking back at the start
+    camera.position.set(x, Math.max(C.G(x, z) + 0.5, S.y + 1.25), z);
+    const side = 0.32; camera.lookAt(p.x + Math.cos(a) * -side, S.y + 0.95, p.z + Math.sin(a) * side); if (camera.fov !== 38) { camera.fov = 38; camera.updateProjectionMatrix(); }
+  } else {
+    let r = 0; for (let k = 0; k < C.N; k += 20) r = Math.max(r, Math.hypot(C.X[k], C.Z[k]));
+    r *= camera.aspect < 1 ? 1.9 : 1.35; scene.fog.near = r * 1.2; scene.fog.far = r * 3.2; if (camera.fov !== 58) { camera.fov = 58; camera.updateProjectionMatrix(); }
+    const t = menuT / 20; camera.position.set(Math.sin(t) * r, r * 0.8, Math.cos(t) * r); camera.lookAt(0, 0, 0);
+  }
+}
 function openMenu() {
   S.mode = 'menu'; buildMenu(); showScreen('menu'); audio.music('menu');
   if (!C || C.key !== S.diff || C.seed !== dayKey) { if (C) { clearWorld(); resetTrail(); } C = makeCourse(S.diff, dayKey); planLift(); buildTerrain(); buildGates(); populate(); buildFences(); buildRamps(); buildProps(); buildLift(); buildEggs(); buildXmas(); }
+  menuPack(); fitMenu();
+  if (!BOARD_PICS[SHOP.board.items[0].id]) boardPics().then(menuPack);
 }
 $('playBtn').onclick = () => { audio.init(); startCourse(false); };
 $('practiceBtn').onclick = () => { audio.init(); startCourse(true); };
 $('againBtn').onclick = () => restart();
 $('menuBtn').onclick = () => openMenu();
 $('boardBtn').onclick = () => {
-  const runs = store.get('runs.' + dayKey + '.' + S.diff, []);
+  const runs = store.get('runs.' + dayKey + '.' + S.diff + LAYOUT, []);
   $('boardBody').innerHTML = runs.length
     ? '<div class="card"><table class="lb">' + runs.map((r, i) => `<tr><td class="ant" style="font-size:18px">${i + 1}</td><td class="t">${fmt(r.time)}</td><td class="t" style="color:#bbb">${r.points.toLocaleString('en-US')} pts</td><td>${new Date(r.date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</td></tr>`).join('') + '</table></div>'
     : '<div class="card"><p style="text-align:center;opacity:.7;margin:20px">No runs yet today.</p></div>';
@@ -2713,6 +2755,8 @@ function buildProfile() {
 $('profileBtn').onclick = () => { audio.init(); buildProfile(); showScreen('profile'); };
 $('chipRank').onclick = () => $('profileBtn').click();
 $('homeBtn').onclick = () => { if ($('menu').classList.contains('hidden')) openMenu(); };
+const goShop = (v) => { audio.init(); showScreen('shop'); openView(v); };
+$('mCrates').onclick = () => goShop('crates'); $('mLocker').onclick = () => goShop('gear'); $('mPack').onclick = () => goShop('week'); $('mShop').onclick = () => $('shopBtn').click(); $('mProfile').onclick = () => $('profileBtn').click();
 $('coinChip').onclick = () => { audio.init(); showScreen('shop'); openView('coins'); };
 $('menuBtnHud').onclick = () => (S.mode === 'run' || S.mode === 'countdown' ? pauseGame() : openMenu());
 
@@ -2798,10 +2842,6 @@ if (matchMedia('(pointer:coarse)').matches) {
   showDL(true); await new Promise((r) => setTimeout(r, 350)); // let him see it reach the end
   $('loading').classList.add('hidden');
   openMenu();
-  camera.position.set(0, 110, 170); camera.lookAt(0, 0, 0);
-  // gentle menu fly-over
-  const orbit = () => { if (S.mode !== 'menu') return; const t = performance.now() / 14000; camera.position.set(Math.sin(t) * 170, 95, Math.cos(t) * 170); camera.lookAt(0, 0, 0); requestAnimationFrame(orbit); };
-  orbit();
   requestAnimationFrame(frame);
 })();
 window.claude?.hot?.snapshot?.(() => ({}));
