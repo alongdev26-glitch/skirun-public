@@ -278,18 +278,22 @@
   .chip.coin{cursor:pointer;gap:8px;padding:5px 8px 5px 10px}.chip.coin .cn{width:32px;height:32px;margin:0;transform:skew(6deg)}.chip.coin .plus{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#1d5fd1;color:#fff;font:700 20px/1 Rubik,sans-serif}
   /* loading screen: full picture, navy fade at the bottom, live bar */
   #loading{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;overflow:hidden;background:#041024;color:#fff;font-family:Inter,Rubik,system-ui,sans-serif}
-  /* the whole picture is always visible: it gets the room above the bar, and a blurred copy fills what is left around it */
-  #loading .back{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(24px) brightness(.55);pointer-events:none}
-  #loading .art{position:relative;z-index:1;flex:1 1 0;min-height:0;width:100%;object-fit:contain;object-position:center;filter:drop-shadow(0 8px 28px rgba(4,16,36,.6));user-select:none;pointer-events:none}
-  #loading .scrim{position:relative;z-index:1;box-sizing:border-box;width:100%;padding:64px 24px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;background:linear-gradient(to top,#041024 0%,#06152d 58%,rgba(6,21,45,.85) 78%,rgba(6,21,45,0) 100%)}
+  /* the whole picture is stretched over the whole screen: nothing cut off, nothing dark around it */
+  #loading .art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;user-select:none;pointer-events:none}
+  #loading .scrim{position:relative;z-index:1;box-sizing:border-box;width:calc(100% - 32px);max-width:624px;margin-bottom:calc(16px + env(safe-area-inset-bottom));padding:14px 24px;border-radius:16px;background:rgba(4,16,36,.78);display:flex;flex-direction:column;align-items:center}
+  /* upright screens: stretching that far would ruin it, so its own sky goes on above it and its own snow below */
+  @media(max-aspect-ratio:1/1){
+    #loading{background:radial-gradient(circle,#fff 0 1px,transparent 1.6px) 20px 30px/97px 131px,radial-gradient(circle,rgba(190,225,255,.8) 0 1.4px,transparent 2px) 70px 90px/163px 211px,linear-gradient(#030a2e 0%,#04104a 45%,#dcebfa 72%,#a9cbee 100%)}
+    #loading .art{inset:auto 0 118px;height:min(100% - 118px,96vw);-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 88%,transparent 97%);mask-image:linear-gradient(transparent,#000 9%,#000 88%,transparent 97%)}
+  }
   #loading .box{width:100%;max-width:576px;display:flex;flex-direction:column;align-items:center;gap:12px}
   #loading .line{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:14px;line-height:20px;font-weight:600;letter-spacing:.025em}
   #loadTxt{text-transform:uppercase;letter-spacing:.14em}#loadMb{color:#7dd3fc;font-variant-numeric:tabular-nums}
   #loadbar{box-sizing:border-box;width:100%;height:14px;padding:2px;border-radius:999px;background:#1a3052;border:1px solid rgba(56,189,248,.3);overflow:hidden}
   #loadbar i{display:block;width:100%;height:100%;border-radius:999px;transform-origin:left center;transform:scaleX(0);transition:transform .12s linear;background:linear-gradient(90deg,#1d68e8 0%,#38bdf8 100%);box-shadow:0 0 14px rgba(56,189,248,.45)}
-  #loading .hint{margin:8px 0 0;font-size:12px;line-height:16px;letter-spacing:.025em;text-align:center;color:rgba(203,213,225,.85)}
+  #loading .hint{margin:0;font-size:12px;line-height:16px;letter-spacing:.025em;text-align:center;color:rgba(203,213,225,.85)}
   #loadErr{max-width:420px;text-align:center;font-size:14px;line-height:1.45;color:#ffd0cb}
-  @media(max-height:520px){#loading .scrim{padding:18px 24px 14px}#loading .box{gap:8px}#loading .hint{margin:0}}
+  @media(max-height:520px){#loading .scrim{padding:8px 20px;margin-bottom:8px}#loading .box{gap:6px}#loading .hint{margin:0}}
   @media(max-width:639px){#loading .line{font-size:12px;line-height:16px}}
   @media(max-width:600px){.logo{font-size:60px}.play{font-size:42px}#timer{font-size:28px}#gauge{transform:scale(.75);transform-origin:right bottom}#piste{display:none}#count{font-size:110px}
     #timeBox{min-width:0;padding:8px 14px 6px;top:8px}#timeLbl{font-size:11px;letter-spacing:2px}#sectors{width:150px}
@@ -321,7 +325,6 @@
 </head>
 <body>
 <div id="loading">
-  <img class="back" src="assets/ui/loading.webp" alt="">
   <img class="art" src="assets/ui/loading.webp" alt="SKI RUN" fetchpriority="high">
   <div class="scrim"><div class="box">
     <div class="line"><span id="loadTxt">Loading...</span><span id="loadMb">0.0 MB</span></div>
@@ -490,6 +493,6 @@
   <div class="tpad" id="tg">GAS</div>
 </div>
 <div id="fade"></div>
-<script type="module" src="game.js?v=74"></script>
+<script type="module" src="game.js?v=75"></script>
 </body>
 </html>

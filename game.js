@@ -820,6 +820,11 @@ function makeCourse(diffKey, seedStr) {
     }
     let mx = 0; for (let i = 0; i < N; i++) { gr[i] -= sg / sm * smooth(14, 60, Math.min(i, N - i)); mx = Math.max(mx, Math.abs(gr[i])); }
     for (let i = 0; i < N; i++) gr[i] *= P.grade / mx;
+    // short rolls on top of the long hills: a climb or a drop every few seconds, a different size each time
+    const rr = mulberry(hashStr(seedStr + '|roll|' + diffKey)), n1 = Math.round(N / 105), n2 = Math.round(N / 160), p1 = rr() * 6.28, p2 = rr() * 6.28;
+    let rs = 0; const ro = new Float32Array(N);
+    for (let i = 0; i < N; i++) { ro[i] = (0.095 * Math.sin(n1 * i / N * 6.283 + p1) + 0.06 * Math.sin(n2 * i / N * 6.283 + p2)) * smooth(20, 70, Math.min(i, N - i)); rs += ro[i]; }
+    for (let i = 0; i < N; i++) gr[i] += ro[i] - rs / N;
     for (let i = 1; i < N; i++) E[i] = E[i - 1] + gr[i - 1];
     const e0 = E[N - 1] + gr[N - 1]; for (let i = 0; i < N; i++) E[i] -= e0 * i / N; // remove any rounding drift
   }
@@ -1680,8 +1685,10 @@ function toast(text, cls = '') {
 
 // ---------------------------------------------------------------- physics
 const DRIFT_MIN_SPEED = 7;
-const DRIFT_POWER = 1; // how hard a drift pulls you round the bend (2.5 turns about twice as fast)
-const AUTO_POWER = 1.3; // the same for the drift that starts by itself off the gas
+const DRIFT_POWER = 0.6; // how hard a drift pulls you round the bend
+const AUTO_POWER = 0.75; // the same for the drift that starts by itself off the gas
+const DRIFT_SWING = 0.42; // the angle (rad) where a drift stops swinging the board further out
+const HILL_PULL = 1.7; // extra pull along the track on slopes: climbs cost speed, drops give it back
 const BEND_PULL = 4, BEND_MAX = 1.8; // turning the way the track goes: how firmly he follows the bend, and the most it may turn him (rad/s)
 const VMAX = 40, TOP = 25; // VMAX shapes the pull; TOP is the hard limit: 90 km/h, downhill too
 // five gears: each one pulls hard low down and fades toward the top of its band; shifting cuts the power for a moment
@@ -1711,16 +1718,16 @@ function physics(dt) {
   // steering: needs a bit of speed, quicker with the handbrake pulled
   // the faster you go, the harder the drift bites: it keeps pulling you round the bend instead of letting you fly off
   const bite = hand ? smooth(9, TOP, sp0) : 0;
-  const rate = (hand ? 3.8 + 0.8 * bite : 2.3) * (0.3 + 0.7 * smooth(0, 7, sp0)) / (1 + sp0 * 0.004);
+  const rate = (hand ? 3 + 0.3 * bite : 2.3) * (0.3 + 0.7 * smooth(0, 7, sp0)) / (1 + sp0 * 0.004);
   // slip angle between board and travel direction (signed); limit how far a drift can swing,
   // and let the board straighten itself toward the travel direction when you ease off
   let slip = 0;
   if (sp0 > 2) { const vh = Math.atan2(S.vx, S.vz); slip = S.th - vh; while (slip > Math.PI) slip -= 2 * Math.PI; while (slip < -Math.PI) slip += 2 * Math.PI; }
   let steerRate = S.steer * rate;
-  if (Math.sign(steerRate) === Math.sign(slip) && Math.abs(slip) > (hand ? 1 : 0.75)) steerRate *= Math.max(0, 1 - (Math.abs(slip) - (hand ? 1 : 0.75)) / 0.35);
+  if (Math.sign(steerRate) === Math.sign(slip) && Math.abs(slip) > (hand ? DRIFT_SWING : 0.75)) steerRate *= Math.max(0, 1 - (Math.abs(slip) - (hand ? DRIFT_SWING : 0.75)) / 0.35);
   if (!crashing) {
     S.th += steerRate * dt * (f < -0.5 ? -1 : 1);
-    if (sp0 > 2 && f > 0) S.th -= slip * dt * (hand ? 0.4 : 2.2) * (1 - 0.6 * Math.abs(S.steer));
+    if (sp0 > 2 && f > 0) S.th -= slip * dt * (hand ? 0.6 : 3.8) * (1 - 0.6 * Math.abs(S.steer));
   }
 
   // engine + brakes along the board
@@ -1752,7 +1759,7 @@ function physics(dt) {
   // turning the way the track goes: he follows the bend ahead instead of flying straight on. Never turns by itself, and never past the line of the track.
   if (steer && !S.air && sp0 > 5) {
     const j = at(S.ti + Math.round(6 + sp0 * 0.45)); let need = Math.atan2(C.X[j] - S.x, C.Z[j] - S.z) - Math.atan2(S.vx, S.vz); while (need > Math.PI) need -= 2 * Math.PI; while (need < -Math.PI) need += 2 * Math.PI;
-    if (need * steer > 0 && Math.abs(need) < 1.7) { const r = clamp(need * BEND_PULL, -BEND_MAX, BEND_MAX) * Math.abs(S.steer) * dt, c = Math.cos(r), n = Math.sin(r), x = S.vx; S.vx = x * c + S.vz * n; S.vz = S.vz * c - x * n; S.th += r; }
+    if (need * steer > 0 && Math.abs(need) < 1.7) { const r = clamp(need * BEND_PULL, -BEND_MAX, BEND_MAX) * (hand ? 0.75 : 1) * Math.abs(S.steer) * dt, c = Math.cos(r), n = Math.sin(r), x = S.vx; S.vx = x * c + S.vz * n; S.vz = S.vz * c - x * n; S.th += r; }
   }
 
   // the little rolls in the snow still nudge you
@@ -1760,6 +1767,7 @@ function physics(dt) {
   if (!S.air) {
     const e = 0.35, hx = (C.G(S.x + e, S.z) - C.G(S.x - e, S.z)) / (2 * e), hz = (C.G(S.x, S.z + e) - C.G(S.x, S.z - e)) / (2 * e);
     S.vx += -hx * G * dt * 0.9; S.vz += -hz * G * dt * 0.9;
+    const i = at(S.ti), up = (hx * C.TX[i] + hz * C.TZ[i]) * G * dt * HILL_PULL * smooth(3, 12, sp0); S.vx -= up * C.TX[i]; S.vz -= up * C.TZ[i];
   }
 
   // rolling resistance + air
@@ -1819,7 +1827,7 @@ function scoreDrift(dt, sp) {
   if (S.isDrifting) {
     S.calmT = 0; S.chainT += dt;
     S.mult = Math.min(5, 1 + Math.floor(S.chainT / 1.5) * 0.5);
-    S.chain += sp * Math.sin(Math.min(S.driftAngle, 1.3)) * dt * 14 * S.mult;
+    S.chain += sp * Math.sin(Math.min(S.driftAngle, 1.3)) * dt * 19 * S.mult;
   } else if (S.chain > 0) {
     S.calmT += dt;
     if (S.calmT > 0.7) bankDrift();
