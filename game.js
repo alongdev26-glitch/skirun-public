@@ -1729,7 +1729,10 @@ function toast(text, cls = '') {
 const DRIFT_MIN_SPEED = 7;
 const DRIFT_POWER = 0.5; // how hard a drift pulls you round the bend
 const AUTO_POWER = 0.62; // the same for the drift that starts by itself off the gas
-const DRIFT_SWING = 0.36, TURN_SWING = 0.34, SWING_FADE = 0.22; // the angle (rad) where a drift stops swinging the board further out
+const DRIFT_SWING = 0.36, TURN_SWING = 0.17, SWING_FADE = 0.22; // the angle (rad) where a drift stops swinging the board further out
+const DRIFT_IN = 1, DRIFT_OUT = 0.9; // seconds to ease into a full drift, and back out of it
+const DRIFT_TURN = 0.95; // how fast the board swings round in a drift (rad/s)
+const DRIFT_SPEED = 13, DRIFT_DRAG = 1.1; // a drift scrubs speed off, down toward this (m/s)
 const HILL_PULL = 1.7; // extra pull along the track on slopes: climbs cost speed, drops give it back
 const BEND_PULL = 4, BEND_MAX = 1.8; // turning the way the track goes: how firmly he follows the bend, and the most it may turn him (rad/s)
 const VMAX = 40, TOP = 25; // VMAX shapes the pull; TOP is the hard limit: 90 km/h, downhill too
@@ -1744,12 +1747,15 @@ function physics(dt) {
     if (keys.ArrowLeft || keys.KeyA || touchL) steer += 1;
     if (keys.ArrowRight || keys.KeyD || touchR) steer -= 1;
   }
-  S.steer = lerp(S.steer, steer, 1 - Math.exp(-dt * 12));
   const gas = live && (keys.ArrowUp || keys.KeyW || touchG);
   const brake = live && (keys.ArrowDown || keys.KeyS || touchK);
   // off the gas and turning: the board swings into a drift by itself, and holds it until he is straight again
   S.auto = live && !gas && !brake && !S.air && Math.hypot(S.vx, S.vz) > DRIFT_MIN_SPEED && (steer !== 0 || (S.auto && S.driftAngle > 0.25));
   const hand = live && (keys.Space || touchB || S.auto);
+  // everything about a drift fades in and out with this, so it never snaps
+  S.dk = clamp((S.dk || 0) + (hand ? dt / DRIFT_IN : -dt / DRIFT_OUT), 0, 1);
+  const dk = S.dk * S.dk * (3 - 2 * S.dk);
+  S.steer = lerp(S.steer, steer, 1 - Math.exp(-dt * lerp(12, 5, dk)));
   const finishing = S.mode === 'finish';
   const crashing = S.crashT > 0;
 
@@ -1759,17 +1765,17 @@ function physics(dt) {
 
   // steering: needs a bit of speed, quicker with the handbrake pulled
   // the faster you go, the harder the drift bites: it keeps pulling you round the bend instead of letting you fly off
-  const bite = hand ? smooth(9, TOP, sp0) : 0;
-  const rate = (hand ? 2.75 + 0.2 * bite : 2.3) * (0.3 + 0.7 * smooth(0, 7, sp0)) / (1 + sp0 * 0.004);
+  const bite = smooth(9, TOP, sp0);
+  const rate = lerp(2.3, DRIFT_TURN, dk) * (0.3 + 0.7 * smooth(0, 7, sp0)) / (1 + sp0 * 0.004);
   // slip angle between board and travel direction (signed); limit how far a drift can swing,
   // and let the board straighten itself toward the travel direction when you ease off
   let slip = 0;
   if (sp0 > 2) { const vh = Math.atan2(S.vx, S.vz); slip = S.th - vh; while (slip > Math.PI) slip -= 2 * Math.PI; while (slip < -Math.PI) slip += 2 * Math.PI; }
-  let steerRate = S.steer * rate;
-  if (Math.sign(steerRate) === Math.sign(slip) && Math.abs(slip) > (hand ? DRIFT_SWING : TURN_SWING)) steerRate *= Math.max(0, 1 - (Math.abs(slip) - (hand ? DRIFT_SWING : TURN_SWING)) / SWING_FADE);
+  let steerRate = S.steer * rate; const swing = lerp(TURN_SWING, DRIFT_SWING, dk);
+  if (Math.sign(steerRate) === Math.sign(slip) && Math.abs(slip) > swing) steerRate *= Math.max(0, 1 - (Math.abs(slip) - swing) / SWING_FADE);
   if (!crashing) {
     S.th += steerRate * dt * (f < -0.5 ? -1 : 1);
-    if (sp0 > 2 && f > 0) S.th -= slip * dt * (hand ? 0.6 : 3.8) * (1 - 0.6 * Math.abs(S.steer));
+    if (sp0 > 2 && f > 0) S.th -= slip * dt * lerp(3.8, 0.6, dk) * (1 - 0.6 * Math.abs(S.steer));
   }
 
   // engine + brakes along the board
@@ -1780,14 +1786,15 @@ function physics(dt) {
   S.rpm = clamp((f - GEARS[S.gear - 1]) / (GEARS[S.gear] - GEARS[S.gear - 1]), 0, 1);
   if (S.gear === 5) S.rpm = clamp((f - GEARS[4]) / (TOP - GEARS[4]), 0, 1);
   if (S.shiftT > 0) S.shiftT -= dt;
-  if (gas && !S.air && S.shiftT <= 0) f += (hand ? 1.4 : 1) * GEAR_PULL[S.gear - 1] * (1 - 0.35 * S.rpm) * Math.max(0, 1 - f / VMAX) * dt;
+  if (gas && !S.air && S.shiftT <= 0) f += (1 - 0.5 * dk) * GEAR_PULL[S.gear - 1] * (1 - 0.35 * S.rpm) * Math.max(0, 1 - f / VMAX) * dt;
   if (brake) { f -= Math.sign(f) * Math.min(Math.abs(f), 18 * dt); l -= Math.sign(l) * Math.min(Math.abs(l), 18 * dt); } // stops sideways sliding too
   if (brake && f < 0.5 && !gas) f = Math.max(f - 4 * dt, -5); // creep backwards
 
   // grip: carving holds the line, handbrake / power-over lets the tail swing out
-  const drift = S.auto ? AUTO_POWER : DRIFT_POWER;
-  const kGrip = S.air ? 0 : crashing ? 2 : hand ? drift * (2.1 + 1.2 * bite) : finishing ? 3 : 8;
-  const maxLat = crashing ? 8 : hand ? drift * (11 + 29 * bite) : (gas && Math.abs(S.steer) > 0.5 ? 16 : 19);
+  if (hand) S.dPow = S.auto ? AUTO_POWER : DRIFT_POWER;
+  const drift = S.dPow || DRIFT_POWER;
+  const kGrip = S.air ? 0 : crashing ? 2 : finishing ? 3 : lerp(8, drift * (2.1 + 1.2 * bite), dk);
+  const maxLat = crashing ? 8 : lerp(gas && Math.abs(S.steer) > 0.5 ? 16 : 19, drift * (11 + 29 * bite), dk);
   const sBefore = Math.hypot(f, l);
   const dl = Math.min(Math.abs(l), Math.min(Math.abs(l) * kGrip, maxLat) * dt);
   l -= Math.sign(l) * dl;
@@ -1817,7 +1824,7 @@ function physics(dt) {
   let dec = 0.35 + 0.003 * sp * sp;
   if (S.air) dec = 0.002 * sp * sp;
   else if (!gas && S.mode === 'run') dec += S.auto ? 1 : 3.2; // off the gas: the board slows down and stops by itself
-  if (hand) dec += 0.8 * Math.abs(l) / Math.max(sp, 1);
+  if (!S.air) dec += dk * (0.8 * Math.abs(l) / Math.max(sp, 1) + DRIFT_DRAG * Math.max(0, sp - DRIFT_SPEED));
   if (finishing) dec += 7;
   if (crashing) dec += 9;
   const ns = Math.min(TOP, Math.max(0, sp - dec * dt));
@@ -1842,10 +1849,10 @@ function physics(dt) {
   S.isDrifting = S.mode === 'run' && !S.air && sp > DRIFT_MIN_SPEED && ang > 0.2 && ang < 1.75 && !crashing;
   S.gas = gas; S.brake = brake;
   pose.tuck = lerp(pose.tuck, gas ? smooth(14, 28, sp) : 0, 1 - Math.exp(-dt * 4));
-  pose.crouch = lerp(pose.crouch, hand || brake ? 1 : 0.35 + 0.35 * Math.abs(S.steer), 1 - Math.exp(-dt * 8));
-  pose.drift = lerp(pose.drift, S.isDrifting ? Math.sign(l) * -1 : 0, 1 - Math.exp(-dt * 6));
+  pose.crouch = lerp(pose.crouch, hand || brake ? 1 : 0.35 + 0.35 * Math.abs(S.steer), 1 - Math.exp(-dt * 4));
+  pose.drift = lerp(pose.drift, S.mode === 'run' && !S.air && !crashing && sp > 3 ? clamp(-Math.sign(l) * ang / 0.4, -1, 1) * dk : 0, 1 - Math.exp(-dt * 3.5));
   const latAcc = S.steer * sp * rate;
-  pose.lean = lerp(pose.lean, clamp(-latAcc / 22, -0.6, 0.6), 1 - Math.exp(-dt * 6));
+  pose.lean = lerp(pose.lean, clamp(-latAcc / 22, -0.6, 0.6), 1 - Math.exp(-dt * lerp(6, 3, dk)));
   return { sp, l, driftKey: hand, tuck: gas };
 }
 
@@ -2233,7 +2240,7 @@ function stepPhysics(dt) {
 // after a wipeout: face down the course again, nudged toward the middle and clear of whatever we hit
 function recoverAfterCrash() {
   const q = C.trackAt(S.x, S.z, S.ti), back = clamp(Math.floor(S.s + 7), 0, SETBACK), i = at(q.i - back);
-  S.ti = i; S.s -= back; S.steer = 0; S.spinT = 0;
+  S.ti = i; S.s -= back; S.steer = 0; S.spinT = 0; S.dk = 0;
   S.th = Math.atan2(C.TX[i], C.TZ[i]);
   let u = clamp(q.u * 0.4, -C.W / 2 + 1.5, C.W / 2 - 1.5);
   for (let tries = 0; tries < 8; tries++) {
