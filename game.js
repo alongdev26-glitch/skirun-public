@@ -165,7 +165,7 @@ const audio = {
 const loadbar = $('loadbar').firstElementChild;
 const manager = new THREE.LoadingManager();
 // real download progress (bytes), shown under the bar: phones on mobile data need to see it moving
-const DL = { got: 0, total: 2.91e6 };
+const DL = { got: 0, total: 3.3e6 };
 function showDL(done) { const f = done ? 1 : Math.min(0.99, DL.got / DL.total), t = (DL.total / 1e6).toFixed(1); loadbar.style.transform = `scaleX(${f})`; loadbar.parentElement.setAttribute('aria-valuenow', Math.round(f * 100)); $('loadMb').textContent = `${(done ? DL.total / 1e6 : Math.min(DL.got, DL.total) / 1e6).toFixed(1)} / ${t} MB`; $('loadTxt').textContent = done ? 'Ready!' : 'Loading...'; }
 async function getBytes(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
@@ -617,6 +617,38 @@ skin(loft([[1.4, 0, 1.405, -.016, .165, .122], [1.45, 0, 1.45, -.018, .15, .13],
 }
 
 const qTmp = new THREE.Quaternion(), qTmp2 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+// ---- the racer: one skinned model in a race suit, with helmet, goggles and ski boots. Suit and goggle colours are swapped in the shader through a small colour map.
+const heroU = { hMask: { value: null }, hOn: { value: 0 }, hJ: { value: new THREE.Color() }, hM: { value: new THREE.Color() }, hD: { value: new THREE.Color() }, hG: { value: 0 }, hL: { value: new THREE.Color() }, hL2: { value: new THREE.Color() }, hF: { value: new THREE.Color() } };
+async function loadHero() {
+  const pic = async (n) => { const t = await new THREE.TextureLoader().loadAsync(URL.createObjectURL(new Blob([await getBytes('assets/hero/' + n + '.webp')], { type: 'image/webp' }))); t.flipY = false; return t; };
+  const [j, map, mask] = await Promise.all([getJSON('assets/hero/hero.json'), pic('hero'), pic('mask')]);
+  const raw = (k) => Uint8Array.from(atob(j[k]), (c) => c.charCodeAt(0)).buffer, geo = new THREE.BufferGeometry(), g = new THREE.Group();
+  geo.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(new Int16Array(raw('pos')), (v) => v / 10000), 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(new Int8Array(raw('nrm')), (v) => v / 127), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(raw('uv')), 2, true));
+  geo.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(raw('si')), 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(raw('sw')), 4, true)); geo.setIndex(new THREE.BufferAttribute(new Uint16Array(raw('idx')), 1));
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; heroU.hMask.value = mask;
+  const mat = new THREE.MeshStandardMaterial({ map, roughness: .62, metalness: .02 });
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, heroU);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D hMask; uniform float hOn, hG; uniform vec3 hJ, hM, hD, hL, hL2, hF;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 c = diffuseColor.rgb, k = texture2D(hMask, vMapUv * vec2(.5, 1.)).rgb, q = texture2D(hMask, vMapUv * vec2(.5, 1.) + vec2(.5, 0.)).rgb; float l = dot(c, vec3(.2126, .7152, .0722));
+        vec3 s = c * max(0., 1. - k.r - k.g - k.b) + min(vec3(1.), hJ * (.3 + .7 * l / .1)) * k.r + min(vec3(1.), hM * (.3 + .7 * l / .24)) * k.g + hD * (.3 + .7 * l / .026) * k.b;
+        c = mix(c, s, hOn); float t = l / .22; vec3 e = c * max(0., 1. - q.r - q.g) + min(vec3(1.), mix(hL2, hL, smoothstep(.3, 1.3, t)) * (.35 + .65 * t)) * q.r + hF * min(1.1, l / .6) * q.g; diffuseColor.rgb = mix(c, e, hG); }`);
+  };
+  // rest pose: the model stands with its arms lower than the pose the moves were made for, so each limb remembers the turn between the two
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), at = {}, list = [], I = new THREE.Quaternion();
+  for (const [n, p, x, y, z] of j.bones) { const b = new THREE.Bone(); b.name = n; at[n] = V(x, y, z); if (p) { b.position.copy(at[n]).sub(at[p]); SK.bones[p].add(b); } else { b.position.copy(at[n]); g.add(b); } SK.bones[n] = b; list.push(b); SK.rest[n] = { local: I.clone(), world: I.clone() }; }
+  const turn = (n, to, dir) => SK.rest[n].world.setFromUnitVectors(at[to].clone().sub(at[n]).normalize(), dir.normalize());
+  for (const [s, k] of [['l', 1], ['r', -1]]) { turn('upperarm_' + s, 'lowerarm_' + s, V(k * .72, -.69, 0)); turn('lowerarm_' + s, 'hand_' + s, V(k * .72, -.69, .12)); SK.rest['hand_' + s].world.copy(SK.rest['lowerarm_' + s].world); turn('upperleg_' + s, 'lowerleg_' + s, V(0, -1, 0)); turn('lowerleg_' + s, 'foot_' + s, V(0, -1, 0)); }
+  for (const [n, p] of j.bones) if (p) SK.rest[n].local.copy(SK.rest[p].world).invert().multiply(SK.rest[n].world);
+  const m = new THREE.SkinnedMesh(geo, mat); m.castShadow = true; m.frustumCulled = false; g.add(m); g.updateMatrixWorld(true); m.bind(new THREE.Skeleton(list), new THREE.Matrix4());
+  SK.hero = m; SK.model = g; SK.rider.add(g);
+}
+function heroLook(o, q) {
+  const U = heroU; U.hOn.value = o.orig ? 0 : 1; U.hJ.value.set(o.j); U.hM.value.set(o.m); U.hD.value.set(o.j).lerp(new THREE.Color('#0b0c10'), .78);
+  U.hG.value = q.orig ? 0 : 1; if (!q.orig) { U.hL.value.set(q.l); U.hL2.value.set(q.l2); U.hF.value.set(q.f); }
+}
 async function loadSkier() { SK.model = buildRider(); SK.rider.add(SK.model); }
 
 // model-space pose: local = inv(restWorld(parent)) * delta * restWorld(bone)
@@ -1468,6 +1500,7 @@ const SHOP = {
     ...[['moon', 'Full Moon'], ['lava', 'Magma'], ['shards', 'Icebreaker'], ['candy', 'Candy Stripe']].map(([a, name]) => ({ id: 'b_' + a, name, price: 700, art: a, pack: 1, c: '#ffffff', met: .1, r: .38 })),
   ] },
   outfit: { tab: 'OUTFITS', items: [
+    { id: 'o_race', name: 'Race Team', price: 0, orig: 1, j: '#2b45c8', m: '#1f9bea' },
     { id: 'o_black', sw: 'linear-gradient(135deg,#1a1c22 0 62%,#3d414c 62%)', name: 'Black Ops', price: 0, j: '#1a1c22', m: '#ffffff' },
     { id: 'o_navy', name: 'Navy', price: 150, j: '#1b2f5c', m: '#3f6fe0' },
     { id: 'o_arctic', name: 'Arctic', price: 250, j: '#e9eef5', m: '#8ec4f2' },
@@ -1481,7 +1514,7 @@ const SHOP = {
     { id: 'o_candy', name: 'Bubble Pop', price: 400, pack: 1, j: '#ff6fa8', m: '#7fe0d2' },
   ] },
   goggle: { tab: 'GOGGLES', items: [
-    { id: 'g_none', name: 'No Goggles', price: 0, none: 1 },
+    { id: 'g_none', name: 'Team Teal', price: 0, orig: 1, l: '#45dfd0', l2: '#2a5bd8', f: '#f1f6fc', s: '#26345c' },
     { id: 'g_amber', name: 'Amber', price: 0, l: '#ff9b2f', l2: '#d8420c', f: '#14161b', s: '#2f7bff' },
     { id: 'g_ice', name: 'Ice', price: 120, l: '#7fd4ff', l2: '#2470c4', f: '#f1f6fc', s: '#ffffff' },
     { id: 'g_rose', name: 'Rose', price: 180, l: '#ff8fbf', l2: '#c22a78', f: '#2a1420', s: '#ff4f93' },
@@ -1546,7 +1579,9 @@ const career = () => store.get('career', { pts: 0, runs: 0, bestPts: 0, earned: 
 const rankOf = (pts) => { let i = 0; while (i + 1 < RANKS.length && pts >= RANKS[i + 1][0]) i++; return { i, name: RANKS[i][1], at: RANKS[i][0], next: RANKS[i + 1] || null }; };
 const wallet = () => store.get('wallet', 0);
 const owned = () => new Set(store.get('owned', []));
-const equipped = () => Object.assign({ board: 'b_classic', outfit: 'o_black', goggle: 'g_amber', smoke: 's_snow', trail: 't_soft', finish: 'f_none' }, store.get('equip', {}));
+// the new racer arrives in the team suit: whoever still wore the free black suit is changed once
+if (!store.get('racer1', 0)) { store.set('racer1', 1); const q = store.get('equip', null); if (q && (!q.outfit || q.outfit === 'o_black')) { q.outfit = 'o_race'; q.goggle = 'g_none'; store.set('equip', q); } }
+const equipped = () => Object.assign({ board: 'b_classic', outfit: 'o_race', goggle: 'g_none', smoke: 's_snow', trail: 't_soft', finish: 'f_none' }, store.get('equip', {}));
 const shopItem = (cat, id) => SHOP[cat].items.find((x) => x.id === id) || SHOP[cat].items[0];
 let smokeRainbow = false;
 // a bright grey copy of a texture (its drawing kept), so an item's colour shows as that colour and not mixed with the original's
@@ -1611,6 +1646,7 @@ function applyLook(e = equipped(), preview = false) {
   if (S.golden && !preview) { boardMat.color.set('#ffb515'); boardMat.metalness = .85; boardMat.roughness = .3; }
   else { boardMat.color.set(b.c); boardMat.metalness = b.met; boardMat.roughness = b.r; }
   boardMat.userData.orig ||= boardMat.map; if (boardMat.map) { const ch = boardMat.map.channel; boardMat.map = boardMapFor(S.golden && !preview ? 'b_gold' : b.id); if (boardMat.map.channel !== ch) boardMat.needsUpdate = true; }
+  if (SK.hero) heroLook(o, shopItem('goggle', e.goggle));
   jacketMat.color.set(o.j);
   if (SK.gog) { const q = shopItem('goggle', e.goggle), G = SK.gog; for (const m of G.parts) m.visible = !q.none; if (!q.none) { G.lens.color.set(q.l); G.lens.metalness = q.mir ? .95 : .6; G.lens.emissive.set(q.l2); G.lens.emissiveIntensity = q.mir ? .12 : .35; G.frame.color.set(q.f); G.strap.color.set(q.s); } }
   if (SK.mask) { const mm = SK.mask.material; mm.userData.orig ||= mm.map; mm.map = o.id === 'o_black' ? mm.userData.orig : greyMap(mm.userData.orig, 0.6); mm.color.set(o.m); }
@@ -2840,7 +2876,7 @@ if (matchMedia('(pointer:coarse)').matches) {
 // ---------------------------------------------------------------- boot
 (async () => {
   showDL();
-  await Promise.all([loadAssets(), loadSkier(), loadBoard(), loadChair(), loadHoliday(), loadSfx(), loadSky(), loadProps(), loadSnow(), loadCoin()]);
+  await Promise.all([loadAssets(), loadHero().catch((e) => { console.warn('racer', e); return loadSkier(); }), loadBoard(), loadChair(), loadHoliday(), loadSfx(), loadSky(), loadProps(), loadSnow(), loadCoin()]);
   window.__gameReady = true; applyLook();
   const firstGesture = () => { audio.init(); audio.music(S.mode === 'menu' || S.mode === 'results' ? 'menu' : 'race'); removeEventListener('pointerdown', firstGesture); removeEventListener('keydown', firstGesture); };
   addEventListener('pointerdown', firstGesture); addEventListener('keydown', firstGesture);
