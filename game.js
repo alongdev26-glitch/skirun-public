@@ -22,16 +22,16 @@ const SYM = {
 };
 // ten track designs; every day three of them are on (each layout is also new every day)
 const DIFFS = {
-  trk0: { name: 'Pine Circuit', tag: 'Hairpins + jumps', W: 7.5, len: 1700, kMin: 10, kMax: 12, rMin: 7.5, rMax: 13, wig: 7, grade: 0.10, ramps: 4, rocks: 0, gates: 0, pen: 0 },
-  trk1: { name: 'Ridge Run', tag: 'Big hills', W: 8, len: 1620, kMin: 8, kMax: 10, rMin: 7.5, rMax: 13, wig: 7.5, grade: 0.15, ramps: 3, rocks: 0, gates: 0, pen: 0 },
-  trk2: { name: 'Kicker Valley', tag: 'Jump park', W: 7.5, len: 1700, kMin: 9, kMax: 11, rMin: 7.5, rMax: 13, wig: 6, grade: 0.07, ramps: 7, rocks: 0, gates: 0, pen: 0 },
-  trk3: { name: 'Frost Snake', tag: 'Endless S-bends', W: 7.5, len: 1600, kMin: 8, kMax: 9, rMin: 7.5, rMax: 13, wig: 9, grade: 0.08, ramps: 2, rocks: 0, gates: 0, pen: 0 },
-  trk4: { name: 'Glacier Drop', tag: 'Steep + fast', W: 8, len: 1700, kMin: 8, kMax: 9, rMin: 7.5, rMax: 13, wig: 5, grade: 0.18, ramps: 2, rocks: 0, gates: 0, pen: 0 },
-  trk5: { name: 'Hairpin Hollow', tag: 'Tight corners', W: 7.5, len: 1690, kMin: 11, kMax: 12, rMin: 7.5, rMax: 13, wig: 4, grade: 0.08, ramps: 2, rocks: 0, gates: 0, pen: 0 },
-  trk6: { name: 'Avalanche Alley', tag: 'Hills + kickers', W: 7.5, len: 1620, kMin: 9, kMax: 10, rMin: 7.5, rMax: 13, wig: 6, grade: 0.14, ramps: 5, rocks: 0, gates: 0, pen: 0 },
-  trk7: { name: 'Blizzard Bends', tag: 'Narrow + twisty', W: 6.5, len: 1660, kMin: 10, kMax: 11, rMin: 7.5, rMax: 13, wig: 8, grade: 0.09, ramps: 3, rocks: 0, gates: 0, pen: 0 },
-  trk8: { name: 'Summit Sprint', tag: 'Fast sweepers', W: 8, len: 1580, kMin: 7, kMax: 8, rMin: 7.5, rMax: 13, wig: 6, grade: 0.12, ramps: 3, rocks: 0, gates: 0, pen: 0 },
-  trk9: { name: 'Icefall Loop', tag: 'A bit of everything', W: 7.5, len: 1660, kMin: 10, kMax: 11, rMin: 7.5, rMax: 13, wig: 7, grade: 0.13, ramps: 5, rocks: 0, gates: 0, pen: 0 },
+  trk0: { name: 'Pine Circuit', tag: 'Hairpins + jumps', W: 6.2, len: 1630, kMin: 11, kMax: 13, rMin: 6, rMax: 10, wig: 8.5, grade: 0.12, ramps: 4, rocks: 0, gates: 0, pen: 0 },
+  trk1: { name: 'Ridge Run', tag: 'Big hills', W: 6.7, len: 1560, kMin: 9, kMax: 11, rMin: 6, rMax: 10, wig: 9, grade: 0.18, ramps: 3, rocks: 0, gates: 0, pen: 0 },
+  trk2: { name: 'Kicker Valley', tag: 'Jump park', W: 6.2, len: 1630, kMin: 10, kMax: 12, rMin: 6, rMax: 10, wig: 7.5, grade: 0.08, ramps: 7, rocks: 0, gates: 0, pen: 0 },
+  trk3: { name: 'Frost Snake', tag: 'Endless S-bends', W: 6.2, len: 1540, kMin: 9, kMax: 10, rMin: 6, rMax: 10, wig: 10.5, grade: 0.10, ramps: 2, rocks: 0, gates: 0, pen: 0 },
+  trk4: { name: 'Glacier Drop', tag: 'Steep + fast', W: 6.7, len: 1520, kMin: 9, kMax: 10, rMin: 6, rMax: 10, wig: 6.5, grade: 0.22, ramps: 2, rocks: 0, gates: 0, pen: 0 },
+  trk5: { name: 'Hairpin Hollow', tag: 'Tight corners', W: 6.2, len: 1620, kMin: 12, kMax: 13, rMin: 6, rMax: 10, wig: 5.5, grade: 0.10, ramps: 2, rocks: 0, gates: 0, pen: 0 },
+  trk6: { name: 'Avalanche Alley', tag: 'Hills + kickers', W: 6.2, len: 1560, kMin: 10, kMax: 11, rMin: 6, rMax: 10, wig: 7.5, grade: 0.17, ramps: 5, rocks: 0, gates: 0, pen: 0 },
+  trk7: { name: 'Blizzard Bends', tag: 'Narrow + twisty', W: 5.7, len: 1590, kMin: 11, kMax: 12, rMin: 6, rMax: 10, wig: 9.5, grade: 0.11, ramps: 3, rocks: 0, gates: 0, pen: 0 },
+  trk8: { name: 'Summit Sprint', tag: 'Fast sweepers', W: 6.7, len: 1520, kMin: 8, kMax: 9, rMin: 6, rMax: 10, wig: 7.5, grade: 0.14, ramps: 3, rocks: 0, gates: 0, pen: 0 },
+  trk9: { name: 'Icefall Loop', tag: 'A bit of everything', W: 6.2, len: 1590, kMin: 11, kMax: 12, rMin: 6, rMax: 10, wig: 8.5, grade: 0.16, ramps: 5, rocks: 0, gates: 0, pen: 0 },
 };
 const ALL_TRACKS = Object.keys(DIFFS);
 const TRACKS = (() => { // one track a day: all ten come around every ten days
@@ -1482,7 +1482,7 @@ const keys = {};
 let touchL = false, touchR = false, touchB = false, touchK = false, touchG = false;
 const isTouch = matchMedia('(pointer:coarse)').matches; // phones: auto-gas, tap sides to steer, middle button = drift
 
-const LAYOUT = '.h2'; // changes with the track designs, so times and ghosts of the old layouts are not mixed in
+const LAYOUT = '.h3'; // changes with the track designs, so times and ghosts of the old layouts are not mixed in
 function bestKey() { return (S.practice ? 'practice' : dayKey) + '.' + S.diff + LAYOUT; }
 function getBest() { return store.get('best.' + bestKey(), null); }
 
@@ -1730,11 +1730,11 @@ const DRIFT_MIN_SPEED = 7;
 const DRIFT_POWER = 0.5; // how hard a drift pulls you round the bend
 const AUTO_POWER = 0.62; // the same for the drift that starts by itself off the gas
 const DRIFT_SWING = 0.36, TURN_SWING = 0.17, SWING_FADE = 0.22; // the angle (rad) where a drift stops swinging the board further out
-const DRIFT_IN = 1, DRIFT_OUT = 0.9; // seconds to ease into a full drift, and back out of it
-const DRIFT_TURN = 0.95; // how fast the board swings round in a drift (rad/s)
-const DRIFT_SPEED = 13, DRIFT_DRAG = 1.1; // a drift scrubs speed off, down toward this (m/s)
+const DRIFT_IN = 1.2, DRIFT_OUT = 1; // seconds to ease into a full drift, and back out of it
+const DRIFT_TURN = 0.85; // how fast the board swings round in a drift (rad/s)
+const DRIFT_SPEED = 11, DRIFT_DRAG = 1.3; // a drift scrubs speed off, down toward this (m/s)
 const HILL_PULL = 1.7; // extra pull along the track on slopes: climbs cost speed, drops give it back
-const BEND_PULL = 4, BEND_MAX = 1.8; // turning the way the track goes: how firmly he follows the bend, and the most it may turn him (rad/s)
+const BEND_PULL = 3.2, BEND_MAX = 1.6; // turning the way the track goes: how firmly he follows the bend, and the most it may turn him (rad/s)
 const VMAX = 40, TOP = 25; // VMAX shapes the pull; TOP is the hard limit: 90 km/h, downhill too
 // five gears: each one pulls hard low down and fades toward the top of its band; shifting cuts the power for a moment
 const GEARS = [0, 7.5, 12.5, 17, 21, 99]; // band edges in m/s
@@ -1912,7 +1912,7 @@ function fenceCollide() {
     const vn = -(S.vx * nx + S.vz * nz); // >0 means moving inward already
     if (vn < 0) {
       // barriers bounce you back and cost speed; only a really hard hit is a wipeout
-      if (-vn > (S.isDrifting ? 18 : 12) && S.mode === 'run') crash('Fence!');
+      if (-vn > (S.isDrifting ? 13 : 9.5) && S.mode === 'run') crash('Fence!');
       else if (-vn > 1.5) { audio.beep(160, .06, 'triangle', .25); if (-vn > 6 && S.chain > 0) { toast('Drift lost  -' + Math.round(S.chain), 'small'); S.chain = 0; S.chainT = 0; S.mult = 1; } }
       S.vx += vn * nx * 1.3; S.vz += vn * nz * 1.3; const loss = 1 - Math.min(0.35, -vn * 0.025); S.vx *= loss; S.vz *= loss;
     }
@@ -1959,7 +1959,7 @@ function checkpoints(prevZ) {
     else { bar.classList.add('good'); msg.className = 'neutral'; msg.textContent = 'S' + (S.sectorIdx + 1) + '  ' + fmt(t); }
     clearTimeout(S.msgT); S.msgT = setTimeout(() => { msg.className = ''; }, 2600);
     S.sectorIdx++;
-    if (S.sectorIdx === 3) finish(); else audio.beep(990, .1);
+    if (S.sectorIdx === 3) VS.on ? vsFinish() : finish(); else audio.beep(990, .1);
   }
   // easter eggs
   for (const e of C.eggs) {
@@ -2131,6 +2131,7 @@ function minimap() {
   { const i = 0, nx = C.TZ[i], nz = -C.TX[i], w = C.W / 2; const s0 = [0, 0], s1 = [0, 0];
     const pt = (u, o) => { const dx = C.X[i] + nx * u - S.x, dz = C.Z[i] + nz * u - S.z; o[0] = h + (-dx * ca + dz * sa) * sc; o[1] = h - (dx * sa + dz * ca) * sc; };
     pt(-w, s0); pt(w, s1); x.beginPath(); x.moveTo(s0[0], s0[1]); x.lineTo(s1[0], s1[1]); x.setLineDash([3 * dpr, 3 * dpr]); x.strokeStyle = '#0a1f3d'; x.lineWidth = 4 * dpr; x.stroke(); x.setLineDash([]); }
+  if (VS.on && VS.r && !VS.gone) { const dx = VS.r.x - S.x, dz = VS.r.z - S.z; x.fillStyle = '#ff5a4f'; x.beginPath(); x.arc(h + (-dx * ca + dz * sa) * sc, h - (dx * sa + dz * ca) * sc, 5 * dpr, 0, 7); x.fill(); x.lineWidth = 1.5 * dpr; x.strokeStyle = '#fff'; x.stroke(); }
   // ghost
   if (typeof ghost !== 'undefined' && ghost && ghost.visible) { const dx = ghost.position.x - S.x, dz = ghost.position.z - S.z; x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.arc(h + (-dx * ca + dz * sa) * sc, h - (dx * sa + dz * ca) * sc, 3.5 * dpr, 0, 7); x.fill(); }
   x.restore();
@@ -2273,9 +2274,9 @@ function frame(now) {
     audio.set(0, 0, false);
   } else if (S.mode === 'countdown') {
     pose.sit = lerp(pose.sit, 0, 1 - Math.exp(-dt * 8));
-    const before = Math.ceil(S.countT); S.countT -= dt; const after = Math.ceil(S.countT);
-    $('count').textContent = S.countT > 0 ? after : 'GO!';
-    if (after !== before && after > 0 && !audio.play('beep', 1, 0.7)) audio.beep(660, 0.15);
+    const before = Math.ceil(S.countT); S.countT = VS.on ? (VS.t0 - performance.now()) / 1000 : S.countT - dt; const after = Math.ceil(S.countT);
+    $('count').textContent = S.countT > 3 ? '' : S.countT > 0 ? after : 'GO!';
+    if (after !== before && after > 0 && after < 4 && !audio.play('beep', 1, 0.7)) audio.beep(660, 0.15);
     if (S.countT <= 0) { S.mode = 'run'; if (!audio.play('beep', 1.6, 0.8)) audio.beep(1320, 0.3); setTimeout(() => { if (S.mode !== 'countdown') $('count').textContent = ''; }, 600); }
   } else if (S.mode === 'run' || S.mode === 'finish' || S.mode === 'results') {
     stepPhysics(dt);
@@ -2283,7 +2284,7 @@ function frame(now) {
     if (S.mode === 'run') {
       S.recT += dt; if (S.recT > 0.05) { S.recT = 0; S.rec.push([+S.t.toFixed(2), +S.x.toFixed(2), +S.z.toFixed(2), +S.th.toFixed(3), +S.y.toFixed(2)]); }
     }
-    if (S.mode === 'finish') { S.finishT += dt; if (S.finishT > 2.6 && S.mode === 'finish') { S.mode = 'results'; showResults(); } }
+    if (S.mode === 'finish') { S.finishT += dt; if (S.finishT > 2.6 && S.mode === 'finish') { S.mode = 'results'; VS.on ? vsShow() : showResults(); } }
     // trails + spray
     const latSlip = Math.sin(S.driftAngle);
     if (sp > 1 && !S.air) pushTrail(S.x, S.z, S.th, 0.13 + latSlip * 0.4);
@@ -2304,6 +2305,7 @@ function frame(now) {
   }
   if (S.mode !== 'lift' && !STAGE.on) placeSkier(dt);
   if (!STAGE.on) { applyPose(dt); if (S.crashT > 0 && S.fall) fallGround(); }
+  if (VS.on && VS.r) vsTick(performance.now(), dt);
   updateSpray(dt); updateSmoke(dt);
   // ghost playback
   if (S.ghost && S.ghost.length > 1 && (S.mode === 'run' || S.mode === 'countdown')) {
@@ -2331,7 +2333,7 @@ function frame(now) {
 }
 
 // ---------------------------------------------------------------- UI
-function showScreen(id) { if (STAGE.on && id !== 'shop') stageLeave(); for (const s of ['menu', 'results', 'board', 'shop', 'profile']) $(s).classList.toggle('hidden', s !== id); if (id) $('hud').classList.add('hidden'); const tabs = id === 'menu' || id === 'profile'; $('mainTabs').classList.toggle('hidden', !tabs); if (tabs) for (const b of $('mainTabs').children) { const on = b.dataset.t === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } }
+function showScreen(id) { if (STAGE.on && id !== 'shop') stageLeave(); for (const s of ['menu', 'results', 'board', 'shop', 'profile', 'vs', 'vsRes']) $(s).classList.toggle('hidden', s !== id); if (id) $('hud').classList.add('hidden'); const tabs = id === 'menu' || id === 'profile'; $('mainTabs').classList.toggle('hidden', !tabs); if (tabs) for (const b of $('mainTabs').children) { const on = b.dataset.t === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } }
 function buildMenu() {
   const runs = store.get('runs.' + dayKey + '.' + S.diff + LAYOUT, []).slice().sort((a, b) => a.time - b.time);
   $('trackPick').innerHTML = TRACKS.map((k, n) => { const b = store.get('best.' + dayKey + '.' + k + LAYOUT, null); return `<button class="trk${k === S.diff ? ' sel' : ''}" data-k="${k}"><b class="ant">${n + 1} · ${DIFFS[k].name}</b><span>${DIFFS[k].tag}</span><span class="t">${b ? fmt(b.time) : 'no time yet'}</span></button>`; }).join('');
@@ -2397,6 +2399,7 @@ function menuScene(dt) {
   }
 }
 function openMenu() {
+  vsLeave();
   S.mode = 'menu'; buildMenu(); showScreen('menu'); audio.music('menu');
   if (!C || C.key !== S.diff || C.seed !== dayKey) { if (C) { clearWorld(); resetTrail(); } C = makeCourse(S.diff, dayKey); planLift(); buildTerrain(); buildGates(); populate(); buildFences(); buildRamps(); buildProps(); buildLift(); buildEggs(); buildXmas(); }
   menuPack(); fitMenu();
@@ -2414,6 +2417,216 @@ $('boardBtn').onclick = () => {
   showScreen('board');
 };
 $('boardClose').onclick = () => showScreen('menu');
+
+// ---------------------------------------------------------------- online: one against one. The two browsers talk directly to each other (WebRTC);
+// the free PeerJS broker only introduces them, by a room code. No names, no chat, no accounts: just where the rider is.
+const VS = { on: false, state: 'off', host: false, peer: null, conn: null, code: '', t0: 0, buf: [], off: null, r: null, look: null, mine: null, theirs: null, wins: [0, 0], again: [false, false], last: 0, sendT: 0, tries: 0, pack: null };
+const VS_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', VS_ID = 'skirun-duel-', VS_PUBLIC = 'https://alongdev26-glitch.github.io/skirun-public/', VS_VER = 'v1' + LAYOUT;
+const vsIn = (id) => { for (const k of ['vsPick', 'vsWait', 'vsOff']) $(k).classList.toggle('hidden', k !== id); };
+const vsMsg = (t, bad) => { $('vsMsg').textContent = t || ''; $('vsMsg').classList.toggle('bad', !!bad); };
+const vsSend = (m) => { try { if (VS.conn && VS.conn.open) VS.conn.send(m); } catch (e) { /* the close handler deals with it */ } };
+let vsLibP = null;
+function vsLib() {
+  return vsLibP ||= new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; s.integrity = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR'; s.crossOrigin = 'anonymous';
+    s.onload = ok; s.onerror = () => { vsLibP = null; no(new Error('lib')); }; document.head.append(s);
+  });
+}
+function vsOpen(code) {
+  audio.init(); vsLeave(); showScreen('vs'); vsMsg('');
+  if (window.claude || typeof RTCPeerConnection === 'undefined') { vsIn('vsOff'); $('vsLink').href = VS_PUBLIC; return; } // the page inside Claude may not connect to other players
+  vsIn('vsPick'); $('vsCode').value = code || ''; if (code) vsJoin();
+}
+const VS_ERR = { 'peer-unavailable': 'No room with this code. Check it with your friend.', 'browser-incompatible': 'This browser cannot race online.' };
+// back to the online screen with a message (and today's track behind it)
+function vsLobby(msg) { vsLeave(); if (!C || S.mode !== 'menu') openMenu(); showScreen('vs'); vsIn('vsPick'); vsMsg(msg, true); }
+function vsFail(type) { if (VS.state === 'race' || VS.state === 'load') vsGone(); else vsLobby(VS_ERR[type] || 'Could not connect. Check the internet and try again.'); }
+function vsPeer(id, open) {
+  const mine = VS.peer = id ? new Peer(id) : new Peer();
+  mine.on('open', () => { if (VS.peer === mine) open(mine); });
+  mine.on('error', (e) => { if (VS.peer !== mine) return; if (e.type === 'unavailable-id') { VS.peer = null; mine.destroy(); vsHost(); return; } if (VS.conn && VS.conn.open) return; vsFail(e.type); }); // once the riders are connected the broker is not needed any more
+}
+async function vsHost() {
+  audio.init(); vsLeave(); vsIn('vsWait'); $('vsRoom').textContent = '·····'; $('vsShare').classList.add('hidden'); vsMsg('Opening a room...');
+  const run = VS.run = {}; VS.state = 'open'; try { await vsLib(); } catch { return vsFail('lib'); } if (VS.run !== run) return;
+  VS.host = true; const rnd = crypto.getRandomValues(new Uint8Array(5)); VS.code = [...rnd].map((v) => VS_ABC[v % VS_ABC.length]).join('');
+  vsPeer(VS_ID + VS.code, (p) => {
+    $('vsRoom').textContent = VS.code; $('vsShare').classList.remove('hidden'); vsMsg('Waiting for your friend...');
+    p.on('connection', (c) => { if (VS.conn) { c.on('open', () => { c.send({ t: 'full' }); setTimeout(() => c.close(), 500); }); return; } vsWire(c); });
+  });
+}
+async function vsJoin() {
+  const code = $('vsCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 5) { vsMsg('The code has 5 letters or numbers.', true); $('vsCode').focus(); return; }
+  audio.init(); vsLeave(); vsMsg('Connecting...'); const run = VS.run = {}; VS.state = 'open'; $('vsJoin').disabled = true;
+  try { await vsLib(); } catch { return vsFail('lib'); } if (VS.run !== run) return;
+  VS.host = false; VS.code = code; vsPeer(null, (p) => { const c = p.connect(VS_ID + code, { reliable: true, serialization: 'json' }); vsWire(c); setTimeout(() => { if (VS.conn === c && !c.open) vsFail('slow'); }, 20000); });
+}
+function vsWire(c) {
+  VS.conn = c;
+  c.on('open', () => { if (VS.conn !== c) return; VS.last = performance.now(); const e = equipped(), o = shopItem('outfit', e.outfit), b = shopItem('board', e.board); vsSend({ t: 'hi', v: VS_VER, look: { j: o.j, m: o.m, b: b.c } }); });
+  c.on('data', (m) => { if (VS.conn === c && m && typeof m === 'object') { VS.last = performance.now(); try { vsHear(m); } catch (e) { console.warn('online', e); } } });
+  c.on('close', () => { if (VS.conn === c) vsGone(); }); c.on('error', () => { if (VS.conn === c && !c.open) vsFail('net'); });
+}
+const vsCol = (c, d) => /^#[0-9a-f]{6}$/i.test(c) ? c : d;
+function vsHear(m) {
+  if (m.t === 'full') { vsLobby('This room already has two riders.'); }
+  else if (m.t === 'hi') {
+    if (m.v !== VS_VER) { vsLobby('You and your friend have different versions. Both reload the page.'); return; }
+    const q = m.look || {}; VS.look = { j: vsCol(q.j, '#c8202c'), m: vsCol(q.m, '#ffffff'), b: vsCol(q.b, '#ffffff') }; vsMsg('Connected! Getting the track ready...'); if (VS.host) vsNewRace(S.diff);
+  }
+  else if (m.t === 'race' && !VS.host && ALL_TRACKS.includes(m.diff) && /^[a-z0-9]{1,24}$/.test(m.seed)) vsLoad(m.diff, m.seed);
+  else if (m.t === 'ready' && VS.host && VS.state === 'load') { VS.theirSum = String(m.sum); vsTryGo(); }
+  else if (m.t === 'go' && !VS.host && VS.state === 'load') vsGo(3300);
+  else if (m.t === 'p' && Array.isArray(m.d) && m.d.length === 9 && m.d.every(Number.isFinite)) {
+    const now = performance.now() / 1000, gap = now - m.d[0]; VS.off = VS.off == null ? gap : Math.min(VS.off + .002, gap); VS.buf.push(m.d); if (VS.buf.length > 30) VS.buf.shift(); VS.theirT = m.d[0];
+  }
+  else if (m.t === 'fin' && Number.isFinite(m.time) && m.time > 0 && VS.theirs == null && (VS.state === 'race')) { VS.theirs = m.time; if (VS.mine == null) toast('Rival finished', 'small'); vsJudge(); if (S.mode === 'results') vsShow(); }
+  else if (m.t === 'again') { VS.again[1] = true; vsAgain(); }
+}
+// ---- one race
+function vsNewRace(diff) { VS.tries = 0; vsPropose(diff); }
+function vsPropose(diff) { const seed = 'vs' + Math.floor(Math.random() * 1e9).toString(36); vsSend({ t: 'race', diff, seed }); vsLoad(diff, seed); }
+function vsLoad(diff, seed) {
+  if (VS.state !== 'load') VS.home ||= S.diff; Object.assign(VS, { on: true, state: 'load', buf: [], off: null, r: null, mine: null, theirs: null, theirT: 0, again: [false, false], sum: null, theirSum: null, judged: false, paid: false });
+  const run = VS.run; S.mode = 'countdown'; S.countT = 99; VS.t0 = performance.now() + 99e3; document.body.classList.add('vs'); $('vsLeaveBox').classList.add('hidden');
+  fade(() => {
+    if (VS.run !== run || !VS.on) return;
+    S.diff = diff; S.practice = true; S.seed = seed; clearWorld(); resetTrail(); C = makeCourse(diff, seed);
+    planLift(); buildTerrain(); buildGates(); populate(); buildFences(); buildRamps(); buildProps(); buildLift(); buildEggs(); buildXmas();
+    $('pbName').textContent = '1 VS 1 · ' + DIFFS[diff].name; applyLook(); audio.music('race'); vsPack(); vsColours();
+    showScreen(null); $('hud').classList.remove('hidden', 'lifting'); $('liftHint').classList.add('hidden'); resetRun(); S.ghost = null; ghost.visible = false; SK.root.visible = true;
+    // side by side on the line
+    const u = VS.host ? 1.3 : -1.3, me = trackPt(-7, u), him = trackPt(-7, -u); S.x = me.x; S.z = me.z; S.y = C.G(me.x, me.z); VS.r = { x: him.x, z: him.z, y: C.G(him.x, him.z), th: S.th, s: -7, v: 0, fall: 0, dk: 0, lean: 0, tuck: 0, turn: 0 }; camDir = S.th; S.camSnap = true;
+    S.mode = 'countdown'; $('count').textContent = ''; let sum = C.N; for (let i = 0; i < C.N; i += 40) sum += Math.round(C.X[i]) * (i + 1) + Math.round(C.Z[i]) * (i + 7); VS.sum = String(sum); // do both have the same track?
+    if (VS.host) vsTryGo(); else vsSend({ t: 'ready', sum: VS.sum });
+  });
+}
+function vsTryGo() {
+  if (VS.sum == null || VS.theirSum == null) return;
+  if (VS.sum !== VS.theirSum) { if (++VS.tries < 6) vsPropose(ALL_TRACKS[Math.random() * ALL_TRACKS.length | 0]); else { vsLobby('The two devices could not agree on a track. Try again.'); } return; }
+  vsSend({ t: 'go' }); vsGo(3340);
+}
+function vsGo(ms) { VS.state = 'race'; VS.t0 = performance.now() + ms; }
+function vsTick(now, dt) {
+  if (S.mode === 'run') S.t = Math.max(0, (now - VS.t0) / 1000); // real time, so nobody can stop the clock
+  if ((VS.sendT -= dt) <= 0 && VS.state === 'race') { VS.sendT = 1 / 15; vsSend({ t: 'p', d: [(now - VS.t0) / 1000, S.x, S.z, S.y, S.th, S.s, S.crashT > 0 ? 1 : 0, S.dk || 0, S.air ? 1 : 0].map((v) => +v.toFixed(3)) }); }
+  if (VS.mine != null && !VS.judged) vsJudge();
+  const r = VS.r, B = VS.buf; if (!r) return;
+  if (B.length > 1 && VS.off != null) {
+    const t = now / 1000 - VS.off - .1; let k = B.length - 2; while (k > 0 && B[k][0] > t) k--;
+    const a = B[k], b = B[k + 1], f = clamp((t - a[0]) / Math.max(.001, b[0] - a[0]), 0, 4), g = 1 - Math.exp(-dt * 18), tx = lerp(a[1], b[1], f), tz = lerp(a[2], b[2], f);
+    const ox = r.x, oz = r.z; if (Math.hypot(tx - r.x, tz - r.z) > 12) { r.x = tx; r.z = tz; } else { r.x = lerp(r.x, tx, g); r.z = lerp(r.z, tz, g); }
+    if (dt) r.v = lerp(r.v, Math.min(40, Math.hypot(r.x - ox, r.z - oz) / dt), .15);
+    let dth = Math.atan2(Math.sin(b[4] - a[4]), Math.cos(b[4] - a[4])), th = a[4] + dth * Math.min(f, 1); dth = Math.atan2(Math.sin(th - r.th), Math.cos(th - r.th)); r.th += dth * g; r.lean = lerp(r.lean, clamp(dth * -2.5, -.4, .4), 1 - Math.exp(-dt * 5));
+    const gy = C.G(r.x, r.z); r.air = b[8] > 0; r.y = r.air ? Math.max(gy, lerp(a[3], b[3], Math.min(f, 1))) : gy; r.s = lerp(a[5], b[5], Math.min(f, 1)); r.dk = lerp(r.dk, b[7], g); r.fall = lerp(r.fall, b[6], 1 - Math.exp(-dt * 7));
+  }
+  vsDraw(dt); vsHud();
+}
+function vsFinish() {
+  bankDrift(); VS.mine = +((performance.now() - VS.t0) / 1000).toFixed(3); vsSend({ t: 'fin', time: VS.mine }); VS.endAt = performance.now(); S.mode = 'finish'; S.finishT = 0; S.total = VS.mine; S.t = VS.mine;
+  audio.beep(784, .15); setTimeout(() => audio.beep(1047, .3), 160); vsJudge();
+}
+function vsJudge() {
+  if (VS.judged) return; let win = null;
+  if (VS.mine != null && VS.theirs != null) win = VS.mine === VS.theirs ? 0 : VS.mine < VS.theirs ? 1 : -1;
+  else if (VS.mine != null && (VS.theirT > VS.mine + .3 || performance.now() - VS.endAt > 9e4)) win = 1; // his clock is past my time: he can no longer beat it
+  if (win == null) return; VS.judged = true; VS.win = win; if (win) VS.wins[win > 0 ? 0 : 1]++;
+  if (win > 0) { audio.play('crowd', 1, .8); celebrate(); }
+  if (S.mode === 'results') vsShow();
+}
+function vsShow() {
+  const w = VS.judged ? VS.win : null; if (w != null && !VS.paid) { VS.paid = true; const p = payRun(), bonus = w > 0 ? 50 : 0; if (bonus) { store.set('wallet', wallet() + bonus); const cr = career(); cr.earned += bonus; store.set('career', cr); } $('vsEarn').innerHTML = `<i class="cn"></i>+${p.earned + bonus} COINS`; }
+  $('vsRes').className = 'screen ' + (w == null ? '' : w > 0 ? 'win' : w < 0 ? 'lose' : ''); $('vsTitle').textContent = w == null ? 'FINISHED' : w > 0 ? 'YOU WIN' : w < 0 ? 'YOU LOSE' : 'DEAD HEAT';
+  $('vsMine').textContent = fmt(VS.mine); $('vsTheirs').textContent = VS.theirs != null ? fmt(VS.theirs) : VS.gone ? 'left' : 'riding...'; $('vsScore').textContent = VS.wins[0] + ' : ' + VS.wins[1]; $('vsEarn').classList.toggle('hidden', w == null);
+  $('vsAgain').disabled = !!VS.gone || w == null || VS.again[0]; $('vsAgain').firstElementChild.textContent = VS.again[0] ? 'WAITING...' : 'REMATCH'; $('vsNote').textContent = VS.gone ? 'Your rival left.' : VS.again[1] && !VS.again[0] ? 'Your rival wants a rematch!' : w == null ? 'Waiting for your rival to finish' : '';
+  if ($('vsRes').classList.contains('hidden') || S.vsShown !== VS.run) { S.vsShown = VS.run; } showScreen('vsRes'); audio.music('menu');
+}
+function vsAgain() { if (S.mode === 'results') vsShow(); if (VS.again[0] && VS.again[1]) { VS.paid = false; VS.again = [false, false]; if (VS.host) vsNewRace(ALL_TRACKS[Math.random() * ALL_TRACKS.length | 0]); } }
+// the other side is gone
+function vsGone() {
+  if (VS.gone) return; const st = VS.state; VS.gone = true; if (VS.peer) { const p = VS.peer; VS.peer = VS.conn = null; try { p.destroy(); } catch { /* already closed */ } }
+  if (S.mode === 'results' && VS.on) { if (!VS.judged) { VS.judged = true; VS.win = 1; VS.wins[0]++; } vsShow(); return; }
+  if (S.mode === 'finish' && VS.on) { if (!VS.judged) { VS.judged = true; VS.win = 1; VS.wins[0]++; } return; }
+  if (st === 'race' && VS.on) { toast('Rival left. Ride on!'); $('vsGap').textContent = 'RIVAL LEFT'; VS.theirT = 1e9; return; } // finish the lap: it counts as a win
+  vsLobby('Your rival left.');
+}
+function vsLeave() {
+  const p = VS.peer, was = VS.on; Object.assign(VS, { on: false, state: 'off', peer: null, conn: null, run: null, gone: false, buf: [], r: null, wins: [0, 0], again: [false, false], paid: false, mine: null, theirs: null, judged: false });
+  if (p) setTimeout(() => { try { p.destroy(); } catch { /* already closed */ } }, 60);
+  $('vsJoin').disabled = false; $('vsLeaveBox').classList.add('hidden'); $('vsTag').style.display = 'none'; document.body.classList.remove('vs'); if (VS.pack) for (const im of VS.pack.parts) im.count = 0;
+  if (was && VS.home) S.diff = VS.home; VS.home = null;
+  if (was && S.mode !== 'menu') S.mode = 'menu', C = null; // the shared track goes away; the menu builds today's again
+}
+setInterval(() => { if (!VS.conn || !VS.conn.open) return; vsSend({ t: 'ping' }); if (performance.now() - VS.last > 15000) vsGone(); }, 1500);
+// ---- drawing
+// the rival is drawn from three poses of the racer baked once and mixed in the shader
+function vsPack() {
+  if (VS.pack) return VS.pack;
+  const MAX = 1, grp = new THREE.Group(), saved = { ...pose }, crash0 = S.crashT, P = VS.pack = { grp, MAX, parts: [] };
+  const vis = SK.root.visible, br = SK.body.rotation.clone(), bp = SK.body.position.clone(); S.crashT = 0; SK.body.rotation.set(0, 0, 0); SK.body.position.set(0, 0, 0);
+  const inv = new THREE.Matrix4(), col = (n, k = 3) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
+  if (SK.hero) {
+    const h = SK.hero, g0 = h.geometry, n = g0.attributes.position.count, si = g0.attributes.skinIndex, sw = g0.attributes.skinWeight, bm = new THREE.Matrix4(), m = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Vector3(), acc = new THREE.Vector3(), nac = new THREE.Vector3();
+    const bake = (p) => {
+      Object.assign(pose, { sit: 0, crouch: .5, tuck: 0, drift: 0, lean: 0 }, p); applyPose(0); SK.root.updateMatrixWorld(true); h.skeleton.update(); inv.copy(SK.body.matrixWorld).invert().multiply(h.matrixWorld);
+      const A = new Float32Array(n * 3), N = new Float32Array(n * 3), w4 = [0, 0, 0, 0], i4 = [0, 0, 0, 0];
+      const mats = h.skeleton.bones.map((b, k) => new THREE.Matrix4().multiplyMatrices(SK.body.matrixWorld.clone().invert(), new THREE.Matrix4().multiplyMatrices(b.matrixWorld, h.skeleton.boneInverses[k])));
+      for (let i = 0; i < n; i++) {
+        i4[0] = si.getX(i); i4[1] = si.getY(i); i4[2] = si.getZ(i); i4[3] = si.getW(i); w4[0] = sw.getX(i); w4[1] = sw.getY(i); w4[2] = sw.getZ(i); w4[3] = sw.getW(i); acc.set(0, 0, 0); nac.set(0, 0, 0);
+        for (let k = 0; k < 4; k++) if (w4[k]) { const M = mats[i4[k]]; acc.addScaledVector(v.fromBufferAttribute(g0.attributes.position, i).applyMatrix4(M), w4[k]); nac.addScaledVector(q.fromBufferAttribute(g0.attributes.normal, i).transformDirection(M), w4[k]); }
+        nac.normalize(); acc.toArray(A, i * 3); nac.toArray(N, i * 3);
+      }
+      return [new THREE.BufferAttribute(A, 3), new THREE.BufferAttribute(N, 3)];
+    };
+    const a = bake({}), b = bake({ crouch: 1, tuck: 1 }), c = bake({ crouch: .8, drift: 1 }), g = new THREE.BufferGeometry();
+    g.setAttribute('position', a[0]); g.setAttribute('normal', a[1]); g.setAttribute('uv', g0.attributes.uv); g.setIndex(g0.index); g.setAttribute('pB', b[0]); g.setAttribute('nB', b[1]); g.setAttribute('pC', c[0]); g.setAttribute('nC', c[1]);
+    P.mix = col(0, 2); P.j = col(0); P.m = col(0); P.d = col(0); g.setAttribute('aMix', P.mix); g.setAttribute('iJ', P.j); g.setAttribute('iM', P.m); g.setAttribute('iD', P.d);
+    const mat = new THREE.MeshStandardMaterial({ map: h.material.map, roughness: .62, metalness: .02 });
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.hMask = heroU.hMask;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 pB, nB, pC, nC, iJ, iM, iD; attribute vec2 aMix; varying vec3 hJ, hM, hD;')
+        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(normal * (1. - aMix.x - aMix.y) + nB * aMix.x + nC * aMix.y); hJ = iJ; hM = iM; hD = iD;')
+        .replace('#include <begin_vertex>', 'vec3 transformed = position * (1. - aMix.x - aMix.y) + pB * aMix.x + pC * aMix.y;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D hMask; varying vec3 hJ, hM, hD;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        { vec3 c = diffuseColor.rgb, k = texture2D(hMask, vMapUv * vec2(.5, 1.)).rgb; float l = dot(c, vec3(.2126, .7152, .0722));
+          diffuseColor.rgb = c * max(0., 1. - k.r - k.g - k.b) + min(vec3(1.), hJ * (.3 + .7 * l / .1)) * k.r + min(vec3(1.), hM * (.3 + .7 * l / .24)) * k.g + hD * (.3 + .7 * l / .026) * k.b; }`);
+    };
+    P.body = new THREE.InstancedMesh(g, mat, MAX); P.parts.push(P.body);
+  } else { P.body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.24, 1.1, 4, 8).translate(0, .85, 0), new THREE.MeshStandardMaterial({ roughness: .7 }), MAX); P.plain = true; P.parts.push(P.body); }
+  // their boards: the same board and bindings, one colour each
+  SK.root.updateMatrixWorld(true); inv.copy(SK.body.matrixWorld).invert();
+  SK.board.traverse((o) => { if (!o.isMesh) return; const top = o.material === boardMat || !!BOARD_MODEL && (() => { let q = o; while (q) { if (q === BOARD_MODEL) return true; q = q.parent; } return false; })();
+    const g = o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)), im = new THREE.InstancedMesh(g, top ? new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .45, metalness: .1 }) : o.material, MAX); im.userData.top = top; P.parts.push(im); });
+  for (const im of P.parts) { im.frustumCulled = false; im.castShadow = !PHONE && (im === P.body || im.userData.top); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; grp.add(im); }
+  scene.add(grp); Object.assign(pose, saved); S.crashT = crash0; SK.body.rotation.copy(br); SK.body.position.copy(bp); SK.root.visible = vis; applyPose(0);
+  return P;
+}
+function vsColours() {
+  const P = VS.pack, c = new THREE.Color(), L = VS.look; if (P.plain) P.body.setColorAt(0, c.set(L.j)); else { c.set(L.j).toArray(P.j.array, 0); c.set(L.m).toArray(P.m.array, 0); c.set(L.j).lerp(new THREE.Color('#0b0c10'), .78).toArray(P.d.array, 0); P.j.needsUpdate = P.m.needsUpdate = P.d.needsUpdate = true; }
+  for (const im of P.parts) { if (im.userData.top) im.setColorAt(0, c.set(L.b)); if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+}
+const _vm = new THREE.Matrix4(), _vq = new THREE.Matrix4(), _vr = new THREE.Vector3(), _vu = new THREE.Vector3(), _vf = new THREE.Vector3();
+function vsDraw(dt) {
+  const P = VS.pack, r = VS.r, e = .5, hx = r.air ? 0 : (C.G(r.x + e, r.z) - C.G(r.x - e, r.z)) / (2 * e), hz = r.air ? 0 : (C.G(r.x, r.z + e) - C.G(r.x, r.z - e)) / (2 * e);
+  _vu.set(-hx, 1, -hz).normalize(); _vf.set(Math.sin(r.th), 0, Math.cos(r.th)); _vf.y = hx * _vf.x + hz * _vf.z; _vf.normalize(); _vr.crossVectors(_vu, _vf).normalize(); _vf.crossVectors(_vr, _vu);
+  _vm.makeBasis(_vr, _vu, _vf).setPosition(r.x, r.y + .22 * r.fall, r.z).multiply(_vq.makeRotationZ(lerp(r.lean, 1.45, r.fall)));
+  const hide = VS.gone && S.mode === 'run'; for (const im of P.parts) { im.count = hide ? 0 : 1; im.setMatrixAt(0, _vm); im.instanceMatrix.needsUpdate = true; }
+  if (P.mix) { const tk = r.v > 19 && r.dk < .2 ? .55 : .1, d = clamp(r.dk, 0, 1); P.mix.array[0] = r.tuck = lerp(r.tuck, tk * (1 - d), 1 - Math.exp(-dt * 4)); P.mix.array[1] = d; P.mix.needsUpdate = true; }
+  if (r.dk > .3 && r.v > 5 && !r.air && !hide && (r.puff = (r.puff || 0) - dt) < 0) { r.puff = PHONE ? .1 : .06; puff(r.x - Math.sin(r.th) * .8, r.y + .05, r.z - Math.cos(r.th) * .8, 1, .3, 0, Math.sin(r.th) * r.v, Math.cos(r.th) * r.v); }
+  const t = $('vsTag'); _dv.set(r.x, r.y + 2.2, r.z).project(camera); const show = !hide && (S.mode === 'run' || S.mode === 'countdown') && _dv.z < 1 && Math.abs(_dv.x) < .97 && Math.abs(_dv.y) < .92; t.style.display = show ? '' : 'none'; if (show) t.style.transform = `translate(${((_dv.x * .5 + .5) * innerWidth).toFixed(1)}px,${((-_dv.y * .5 + .5) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
+}
+function vsHud() {
+  if (S.mode !== 'run' && S.mode !== 'countdown') return; const g = $('vsGap'); if (VS.gone) return;
+  if (VS.state === 'load') { g.textContent = 'WAITING FOR RIVAL'; g.className = 'ant'; return; }
+  const d = Math.round(S.s - VS.r.s), tx = VS.theirs != null ? 'RIVAL FINISHED' : Math.abs(d) < 2 ? 'NECK AND NECK' : d > 0 ? '1ST · +' + d + ' M' : '2ND · ' + d + ' M'; if (g.textContent !== tx) { g.textContent = tx; g.className = 'ant ' + (VS.theirs != null || d <= -2 ? 'behind' : d >= 2 ? 'ahead' : ''); }
+}
+// ---- buttons
+$('vsBtn').onclick = () => vsOpen(); $('vsHost').onclick = vsHost; $('vsJoin').onclick = vsJoin; $('vsBack').onclick = () => { vsLeave(); openMenu(); };
+$('vsCode').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.code === 'Enter' || e.key === 'Enter') vsJoin(); }); $('vsCode').addEventListener('keyup', (e) => e.stopPropagation());
+$('vsShare').onclick = async () => { const url = location.origin + location.pathname + '?vs=' + VS.code; try { if (isTouch && navigator.share) await navigator.share({ title: 'SkiRun 1 vs 1', text: 'Race me! Room ' + VS.code, url }); else { await navigator.clipboard.writeText(url); vsMsg('Link copied. Send it to your friend.'); } } catch (e) { if (e.name !== 'AbortError') vsMsg('Tell your friend the code above.'); } };
+$('vsAgain').onclick = () => { if (VS.again[0] || VS.gone) return; VS.again[0] = true; vsSend({ t: 'again' }); vsAgain(); }; $('vsQuit').onclick = () => openMenu();
+$('vsStay').onclick = () => $('vsLeaveBox').classList.add('hidden'); $('vsGo').onclick = () => openMenu();
 
 // ---- shop screen
 let shopCat = 'board';
@@ -2821,6 +3034,7 @@ function pTab(id) {
   document.querySelectorAll('#pause .ppane').forEach((p) => p.classList.toggle('hidden', p.id !== id));
 }
 function pauseGame() {
+  if (VS.on) { if (!document.hidden && (S.mode === 'run' || S.mode === 'countdown')) $('vsLeaveBox').classList.toggle('hidden'); return; } // an online race cannot stop
   if (S.paused || !(S.mode === 'run' || S.mode === 'countdown')) return;
   S.paused = true; for (const k in keys) keys[k] = false;
   touchL = touchR = touchB = touchK = touchG = false; document.querySelectorAll('.tpad.on').forEach((e) => e.classList.remove('on'));
@@ -2841,7 +3055,7 @@ document.querySelectorAll('#pause .ptab').forEach((t) => t.onclick = () => pTab(
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 
 function restart() {
-  if (!C) return;
+  if (!C || VS.on) return;
   showScreen(null); $('hud').classList.remove('hidden');
   fade(() => { resetRun(); S.mode = 'countdown'; S.countT = 3.2; camera.position.set(S.x, S.y + 4, S.z - 8); });
 }
@@ -2890,9 +3104,10 @@ if (matchMedia('(pointer:coarse)').matches) {
   showDL(true); await new Promise((r) => setTimeout(r, 350)); // let him see it reach the end
   $('loading').classList.add('hidden');
   openMenu();
+  { const q = new URLSearchParams(location.search).get('vs'); if (q && /^[A-Za-z0-9]{5}$/.test(q)) { try { history.replaceState(null, '', location.pathname); } catch { /* fine without */ } vsOpen(q.toUpperCase()); } } // came from a friend's link
   requestAnimationFrame(frame);
 })();
 window.claude?.hot?.snapshot?.(() => ({}));
 window.claude?.hot?.ready?.(() => {});
 window.__crash = crash; window.__shop = { STAGE, stageFrame, SHOP, RANKS, applyLook, payRun, celebrate, career, wallet, equipped, audio, openView, dailyDeals, weekPack, PACKS, priceNow, packClick, shopClick, CRATES, cratePool, openCrate, rollTier, owned };
-window.__game = { pickTrack, TRACKS, ALL_TRACKS, makeCourse, genLoop, mulberry, hashStr, stepPhysics, keys, puff, updateSmoke, get chair() { return playerChair; }, get C() { return C; }, renderer, scene, sun, world, camera, applyPose, placeSkier }; window.__S = S; window.__SK = SK; window.__pose = pose;
+window.__game = { pickTrack, TRACKS, ALL_TRACKS, makeCourse, genLoop, mulberry, hashStr, stepPhysics, keys, puff, updateSmoke, get chair() { return playerChair; }, get C() { return C; }, renderer, scene, sun, world, camera, applyPose, placeSkier }; window.__S = S; window.__VS = VS; window.__SK = SK; window.__pose = pose;

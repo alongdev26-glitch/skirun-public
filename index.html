@@ -350,6 +350,28 @@
   #gear{display:inline-block;min-width:34px;text-align:center;background:#fff;color:#0a1f3d;font-size:26px;line-height:34px;font-weight:400;border-bottom:3px solid #1d5fd1;transform:rotate(-3deg)}
   #gear.pop{animation:gpop .25s}@keyframes gpop{0%{transform:rotate(-3deg) scale(1.5);background:#1d5fd1;color:#fff}100%{transform:rotate(-3deg) scale(1)}}
   #gauge{margin-bottom:34px}
+  /* ---------- online, one against one ---------- */
+  #vsBtn{width:100%;padding:12px 18px}#vsBtn small{font:700 13px "Space Mono",monospace;color:#178a45}
+  .vsw{width:min(440px,100%);gap:14px;text-align:center;direction:ltr}.vsw h2{font-size:52px;line-height:1;font-weight:400}
+  .vsw>div,#vsPick,#vsWait,#vsOff{display:flex;flex-direction:column;gap:14px}.vsw p,.vsw label{font-size:16px;line-height:1.4}
+  .vsw .play{justify-content:center;font-size:38px;text-decoration:none}.vsw .sub{justify-content:center;width:100%;min-width:0}.vsw button:disabled{opacity:.5;cursor:default}
+  .vsj{display:flex;gap:10px}.vsj button{flex:0 0 120px!important}
+  #vsCode{flex:1;min-width:0;border:3px solid #fff;background:#0a1f3d;color:#fff;font:400 34px/1 Anton,Impact,sans-serif;letter-spacing:6px;text-align:center;text-transform:uppercase;padding:10px;user-select:text;-webkit-user-select:text}#vsCode::placeholder{color:#6f8cb8}
+  #vsCode:focus-visible,.vsw button:focus-visible,.vsw a:focus-visible,#vsLeaveBox button:focus-visible{outline:3px solid #ffd45e;outline-offset:2px}
+  #vsRoom{font-size:84px;line-height:1;letter-spacing:10px;padding-left:10px;user-select:text;-webkit-user-select:text}
+  .vsw #vsEarn{display:block}
+  #vsMsg{min-height:23px;color:#c9dcf7}#vsMsg.bad{color:#ffb3ad}#vsNote{min-height:22px}
+  .vsw .vst{flex-direction:row;gap:10px}.vst div{flex:1;background:rgba(10,31,61,.9);padding:12px 8px}.vst span{display:block;font:700 13px "Space Mono",monospace;color:#a9c2e6}.vst b{font:700 25px "Space Mono",monospace}
+  #vsTitle{font-size:72px}#vsRes.win #vsTitle{color:#ffc531}#vsRes.lose #vsTitle{color:#ff8a80}#vsScore{font-size:44px;line-height:1;display:block}
+  #vsGap,#vsTag{display:none}
+  body.vs #vsGap{display:block;position:absolute;top:122px;left:50%;transform:translateX(-50%);font-size:24px;line-height:1;background:#0a1f3d;color:#fff;padding:7px 16px;white-space:nowrap;direction:ltr}body.vs #vsGap:empty{display:none}
+  body.vs #vsGap.ahead{background:#178a45}body.vs #vsGap.behind{background:#c3202c}body.vs #splitMsg{top:166px}
+  #vsTag{position:absolute;left:0;top:0;font:700 13px/1 "Space Mono",monospace;background:#c3202c;color:#fff;padding:4px 7px}body.vs #vsTag{display:block}
+  #vsLeaveBox{pointer-events:auto;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#0a1f3d;border:3px solid #fff;padding:18px 22px;text-align:center;direction:ltr;z-index:9;width:min(330px,90vw)}
+  #vsLeaveBox b{display:block;font-size:30px;font-weight:400}#vsLeaveBox span{font-size:14px;color:#c9dcf7}#vsLeaveBox div{display:flex;gap:10px;margin-top:14px}
+  #vsLeaveBox button{flex:1;min-height:46px;border:0;background:#fff;color:#0a1f3d;font:400 19px/1 Anton,Impact,sans-serif;cursor:pointer}#vsLeaveBox #vsGo{background:#c3202c;color:#fff}
+  @media(max-width:600px){.vsw h2{font-size:40px}#vsTitle{font-size:58px}.vst b{font-size:20px}body.vs #vsGap{top:112px;font-size:19px}}
+  @media(max-height:480px){.vsw{gap:7px;width:min(560px,100%)}.vsw h2,#vsTitle{font-size:32px}.vsw>div,#vsPick,#vsWait{gap:7px}.vsw .play{font-size:25px;padding:9px}.vsw .sub{padding:9px;font-size:20px}#vsRoom{font-size:54px}#vsScore{font-size:26px}#vsCode{font-size:26px;padding:6px}body.vs #vsGap{top:110px;font-size:18px}.vsw .earn{font-size:18px;padding:4px}.vst div{padding:6px}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -387,6 +409,9 @@
   <div id="wrongWay" role="alert" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M35 42V20a11 11 0 0 0-22 0v14"/><path d="M5 27l8 8 8-8"/></svg><div><b>WRONG WAY</b><span>Turn around</span></div></div>
   <div id="piste" class="paper ant"><span id="pbName"></span></div>
   <div id="driftBox" class="paper"><div id="driftTotal">0</div><div id="driftLbl">DRIFT</div></div>
+  <div id="vsGap" class="ant"></div>
+  <div id="vsTag" style="display:none" aria-hidden="true">RIVAL</div>
+  <div id="vsLeaveBox" class="hidden" role="dialog" aria-label="Leave the race?"><b class="ant">LEAVE THE RACE?</b><span>The race goes on while this is open.</span><div><button id="vsStay">KEEP RIDING</button><button id="vsGo">LEAVE</button></div></div>
   <div id="toasts"></div>
   <div id="dMeter" class="hidden"><div id="dGrade" class="ant">CLEAN</div><div id="dRing"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" class="bg"/><circle id="dArc" cx="30" cy="30" r="25" class="arc"/></svg><b id="dMult" class="ant">x1.0</b></div><div id="dPts">+0</div></div>
   <div id="dTags"></div>
@@ -433,6 +458,7 @@
     </div>
     <div class="tracks hidden" id="trackPick"></div>
     <button class="play" id="playBtn"><span>PLAY NOW</span><svg viewBox="0 0 24 24"><path d="M8 3l10 9-10 9" fill="none" stroke="#fff" stroke-width="3.5"/></svg></button>
+    <button class="sub light" id="vsBtn"><span>1 VS 1</span><small>ONLINE</small></button>
     <div class="row hidden">
       <button class="sub darkb" id="practiceBtn"><span>PRACTICE</span><span style="font-family:Rubik;font-size:14px;opacity:.7">Random course</span></button>
       <button class="sub light" id="boardBtn"><span>RECORDS</span><span style="font-family:Rubik;font-size:14px;opacity:.7">Your best runs</span></button>
@@ -464,6 +490,33 @@
     <div class="card"><h3 class="ant">Sectors</h3><table class="lb" id="resSplits"></table></div>
     <button class="play" id="againBtn"><span>RUN AGAIN</span><svg viewBox="0 0 24 24"><path d="M8 3l10 9-10 9" fill="none" stroke="#fff" stroke-width="3.5"/></svg></button>
     <div class="row"><button class="sub light" id="menuBtn"><span>MENU</span></button></div>
+  </div>
+</div>
+
+<div id="vs" class="screen hidden">
+  <div class="wrap vsw">
+    <h2 class="ant">1 VS 1 ONLINE</h2>
+    <div id="vsPick">
+      <button class="play" id="vsHost"><span>OPEN A ROOM</span></button>
+      <label for="vsCode">Or type the code your friend sent you</label>
+      <div class="vsj"><input id="vsCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE"><button class="sub light" id="vsJoin"><span>JOIN</span></button></div>
+    </div>
+    <div id="vsWait" class="hidden"><p>Your room code</p><div id="vsRoom" class="ant">·····</div><button class="sub light" id="vsShare"><span>SEND THE LINK</span></button></div>
+    <div id="vsOff" class="hidden"><p>Online races run on the public page of the game. This page cannot connect to other players.</p><a id="vsLink" class="play" target="_blank" rel="noopener"><span>OPEN THE PUBLIC PAGE</span></a></div>
+    <p id="vsMsg" role="status"></p>
+    <button class="sub darkb" id="vsBack"><span>BACK</span></button>
+  </div>
+</div>
+
+<div id="vsRes" class="screen hidden">
+  <div class="wrap vsw">
+    <h2 class="ant" id="vsTitle">FINISHED</h2>
+    <div class="vst"><div><span>YOU</span><b id="vsMine">0:00.000</b></div><div><span>RIVAL</span><b id="vsTheirs">0:00.000</b></div></div>
+    <div id="vsScore" class="ant" aria-label="Races won, you and your rival">0 : 0</div>
+    <div class="paper earn" id="vsEarn"></div>
+    <p id="vsNote" role="status"></p>
+    <button class="play" id="vsAgain"><span>REMATCH</span></button>
+    <button class="sub light" id="vsQuit"><span>MENU</span></button>
   </div>
 </div>
 
@@ -534,6 +587,6 @@
   <div class="tpad" id="tg">GAS</div>
 </div>
 <div id="fade"></div>
-<script type="module" src="game.js?v=81"></script>
+<script type="module" src="game.js?v=91"></script>
 </body>
 </html>
