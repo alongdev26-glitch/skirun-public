@@ -351,20 +351,30 @@
   #gear.pop{animation:gpop .25s}@keyframes gpop{0%{transform:rotate(-3deg) scale(1.5);background:#1d5fd1;color:#fff}100%{transform:rotate(-3deg) scale(1)}}
   #gauge{margin-bottom:34px}
   /* ---------- online, one against one ---------- */
-  #vsBtn{pointer-events:auto;position:relative;display:block;width:100%;height:104px;border:0;padding:0;cursor:pointer;overflow:hidden;color:#fff;direction:ltr;transform:rotate(-1deg);clip-path:polygon(0 5%,100% 0,99% 95%,1% 100%);background:linear-gradient(104deg,#0b3fae 0,#2f86ff 49%,#fff 49.2%,#fff 50.8%,#ff4438 51%,#a30f1f 100%);transition:transform .15s,filter .15s}
-  #vsBtn:hover{transform:rotate(0) scale(1.025);filter:brightness(1.07)}#vsBtn:active{transform:scale(.98)}#vsBtn:focus-visible{outline:4px solid #ffd45e;outline-offset:-4px}
-  #vsBtn .side{position:absolute;top:0;bottom:0;left:0;width:calc(50% - 66px);max-width:270px;transition:transform .2s}#vsBtn .side.r{left:auto;right:0;transform:scaleX(-1)}
-  #vsBtn img{position:absolute;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(3,14,40,.45));left:0;top:6px;width:108px}
-  #vsBtn img:nth-child(2){left:31%;top:15px;width:96px}#vsBtn img:nth-child(1){left:58%;top:21px;width:80px}
-  #vsBtn:hover .side{transform:translateX(7px)}#vsBtn:hover .side.r{transform:translateX(-7px) scaleX(-1)}
-  #vsBtn .mid{position:absolute;z-index:1;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
-  #vsBtn b{font:400 48px/1 Anton,Impact,sans-serif;display:flex;align-items:center;gap:9px;text-shadow:0 3px 0 rgba(6,20,44,.55)}
-  #vsBtn b i{font-style:normal;font-size:27px;line-height:1;background:#ffc531;color:#0a1f3d;padding:7px 9px;transform:rotate(-6deg);text-shadow:none}
-  #vsBtn small{font:400 16px/1 Anton,Impact,sans-serif;letter-spacing:.5px;background:#0a1f3d;padding:5px 10px 5px 24px;position:relative;white-space:nowrap}
-  #vsBtn small:before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#3df08a;animation:vsOn 1.6s ease-in-out infinite}
+  .mode{pointer-events:auto;position:relative;display:block;width:100%;border:0;padding:0;cursor:pointer;overflow:hidden;color:#fff;direction:ltr;transform:rotate(-1deg);clip-path:polygon(0 5%,100% 0,99% 95%,1% 100%);background:linear-gradient(104deg,#0b3fae 0,#2f86ff 49%,#fff 49.2%,#fff 50.8%,#ff4438 51%,#a30f1f 100%);transition:transform .15s,filter .15s}
+  .mode:hover{transform:rotate(0) scale(1.025);filter:brightness(1.07)}.mode:active{transform:scale(.98)}.mode:focus-visible{outline:4px solid #ffd45e;outline-offset:-4px}
+  .mode .side{position:absolute;top:0;bottom:0;left:0;width:calc(50% - 66px);max-width:none;transition:transform .2s}.mode .side.r{left:auto;right:0;transform:scaleX(-1)}
+  .mode img{position:absolute;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(3,14,40,.45));left:0;top:6px;width:148px}
+  .mode img:nth-child(2){left:31%;top:15px;width:128px}.mode img:nth-child(1):not(:last-child){left:58%;top:21px;width:108px}
+  .mode:hover .side{transform:translateX(7px)}.mode:hover .side.r{transform:translateX(-7px) scaleX(-1)}
+  .mode .mid{position:absolute;z-index:1;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+  .mode b{font:400 clamp(44px,11vw,62px)/1 Anton,Impact,sans-serif;display:flex;align-items:center;gap:9px;text-shadow:0 3px 0 rgba(6,20,44,.55)}
+  .mode b i{font-style:normal;font-size:27px;line-height:1;background:#ffc531;color:#0a1f3d;padding:7px 9px;transform:rotate(-6deg);text-shadow:none}
+  .mode small{font:400 16px/1 Anton,Impact,sans-serif;letter-spacing:.5px;background:#0a1f3d;padding:5px 10px;position:relative;white-space:nowrap}
+  .mode#vsBtn small:before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#3df08a;animation:vsOn 1.6s ease-in-out infinite}
+  #vsBtn small{padding-left:24px!important}
+  @media(max-width:600px){.mode img{width:112px}.mode img:nth-child(2){width:98px}.mode img:nth-child(1):not(:last-child){width:84px}}
+  @media(max-height:480px){.mode img{width:112px}.mode img:nth-child(2){width:98px}}
   @keyframes vsOn{50%{opacity:.35}}
-  #menu.wide #vsBtn{height:92px}#menu.wide #vsBtn b{font-size:38px;gap:7px}#menu.wide #vsBtn b i{font-size:22px}#menu.wide #vsBtn img:nth-child(3){width:98px}#menu.wide #vsBtn img:nth-child(2){width:88px}#menu.wide #vsBtn img:nth-child(1){width:76px}
-  @media(prefers-reduced-motion:reduce){#vsBtn,#vsBtn .side{transition:none}#vsBtn small:before{animation:none}}
+  .mode{height:min(168px,27vh)}
+  #soloBtn{background:radial-gradient(90% 150% at 82% 0,#dff3ff 0,#7cc8f5 30%,transparent 62%),linear-gradient(104deg,#0b3fae,#2f86ff)}
+  #soloBtn .mid{align-items:flex-start;left:36%}#soloBtn .mid b{font-size:clamp(40px,11vw,62px)}
+  #soloBtn em{position:absolute;right:16px;bottom:14px;z-index:1;font:700 13px/1 "Space Mono",monospace;background:#fff;color:#0a1f3d;padding:5px 9px}
+  #modes .wrap{width:min(600px,100%);gap:16px;direction:ltr}#modes h2{font-size:46px;line-height:1;font-weight:400;text-align:center}#modesBack{width:100%;justify-content:center;padding:13px}
+  #modesBack:focus-visible{outline:3px solid #ffd45e;outline-offset:2px}
+  @media(max-width:600px){#soloBtn .mid{left:39%}#soloBtn em{bottom:9px;font-size:12px}}
+  @media(max-height:480px){.mode b,#soloBtn .mid b{font-size:42px}.mode .mid{gap:4px!important}#modes .wrap{gap:9px}#modes h2{font-size:30px}.mode{height:104px}#modesBack{padding:8px;font-size:20px}}
+  @media(prefers-reduced-motion:reduce){.mode,.mode .side{transition:none}.mode#vsBtn small:before{animation:none}}
   .vsw{width:min(440px,100%);gap:14px;text-align:center;direction:ltr}.vsw h2{font-size:52px;line-height:1;font-weight:400}
   .vsw>div,#vsPick,#vsWait,#vsOff{display:flex;flex-direction:column;gap:14px}.vsw p,.vsw label{font-size:16px;line-height:1.4}
   .vsw .play{justify-content:center;font-size:38px;text-decoration:none}.vsw .sub{justify-content:center;width:100%;min-width:0}.vsw button:disabled{opacity:.5;cursor:default}
@@ -385,6 +395,12 @@
   #vsLeaveBox button{flex:1;min-height:46px;border:0;background:#fff;color:#0a1f3d;font:400 19px/1 Anton,Impact,sans-serif;cursor:pointer}#vsLeaveBox #vsGo{background:#c3202c;color:#fff}
   @media(max-width:600px){.vsw h2{font-size:40px}#vsTitle{font-size:58px}.vst b{font-size:20px}body.vs #vsGap{top:112px;font-size:19px}}
   @media(max-height:480px){.vsw{gap:7px;width:min(560px,100%)}.vsw h2,#vsTitle{font-size:32px}.vsw>div,#vsPick,#vsWait{gap:7px}.vsw .play{font-size:25px;padding:9px}.vsw .sub{padding:9px;font-size:20px}#vsRoom{font-size:54px}#vsScore{font-size:26px}#vsCode{font-size:26px;padding:6px}body.vs #vsGap{top:110px;font-size:18px}.vsw .earn{font-size:18px;padding:4px}.vst div{padding:6px}}
+  /* snowfall inside PLAY NOW: the button's own shape cuts it off */
+  #playBtn{position:relative;overflow:hidden;animation:playIn 2.6s ease-in-out infinite}#playBtn>span,#playBtn>svg{position:relative;z-index:1}#playBtn>span{text-shadow:0 2px 5px rgba(5,25,85,.55)}
+  #playSnow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #playBtn svg{animation:playGo 1.2s ease-in-out infinite;filter:drop-shadow(0 2px 3px rgba(5,25,85,.55))}#playBtn:active{animation:none;transform:rotate(-1deg) scale(.97)}
+  @keyframes playIn{50%{transform:rotate(-1deg) scale(1.015)}}@keyframes playGo{50%{transform:translateX(7px)}}
+  @media(prefers-reduced-motion:reduce){#playBtn,#playBtn svg{animation:none}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -470,8 +486,7 @@
       <div class="stat"><b class="ant" id="stEggs">0/3</b><span>Secrets found</span></div>
     </div>
     <div class="tracks hidden" id="trackPick"></div>
-    <button class="play" id="playBtn"><span>PLAY NOW</span><svg viewBox="0 0 24 24"><path d="M8 3l10 9-10 9" fill="none" stroke="#fff" stroke-width="3.5"/></svg></button>
-    <button id="vsBtn" aria-label="1 vs 1 online. Race a friend"><span class="side "><img src="assets/shop/o_arctic.webp" alt=""><img src="assets/shop/o_royal.webp" alt=""><img src="assets/shop/o_race.webp" alt=""></span><span class="mid"><b>1 <i>VS</i> 1</b><small>RACE A FRIEND ONLINE</small></span><span class="side r"><img src="assets/shop/o_hivis.webp" alt=""><img src="assets/shop/o_lava.webp" alt=""><img src="assets/shop/o_red.webp" alt=""></span></button>
+    <button class="play" id="playBtn"><canvas id="playSnow" aria-hidden="true"></canvas><span>PLAY NOW</span><svg viewBox="0 0 24 24"><path d="M8 3l10 9-10 9" fill="none" stroke="#fff" stroke-width="3.5"/></svg></button>
     <div class="row hidden">
       <button class="sub darkb" id="practiceBtn"><span>PRACTICE</span><span style="font-family:Rubik;font-size:14px;opacity:.7">Random course</span></button>
       <button class="sub light" id="boardBtn"><span>RECORDS</span><span style="font-family:Rubik;font-size:14px;opacity:.7">Your best runs</span></button>
@@ -503,6 +518,15 @@
     <div class="card"><h3 class="ant">Sectors</h3><table class="lb" id="resSplits"></table></div>
     <button class="play" id="againBtn"><span>RUN AGAIN</span><svg viewBox="0 0 24 24"><path d="M8 3l10 9-10 9" fill="none" stroke="#fff" stroke-width="3.5"/></svg></button>
     <div class="row"><button class="sub light" id="menuBtn"><span>MENU</span></button></div>
+  </div>
+</div>
+
+<div id="modes" class="screen hidden">
+  <div class="wrap">
+    <h2 class="ant">CHOOSE A MODE</h2>
+    <button id="soloBtn" class="mode" aria-label="Practice. Ride alone on today's track"><span class="side"><img src="assets/shop/o_race.webp" alt=""></span><span class="mid"><b>PRACTICE</b><small>RIDE ALONE</small></span><em id="soloBest">TODAY'S TRACK</em></button>
+    <button id="vsBtn" class="mode" aria-label="1 vs 1 online. Race a friend"><span class="side "><img src="assets/shop/o_arctic.webp" alt=""><img src="assets/shop/o_royal.webp" alt=""><img src="assets/shop/o_race.webp" alt=""></span><span class="mid"><b>1 <i>VS</i> 1</b><small>RACE A FRIEND ONLINE</small></span><span class="side r"><img src="assets/shop/o_hivis.webp" alt=""><img src="assets/shop/o_lava.webp" alt=""><img src="assets/shop/o_red.webp" alt=""></span></button>
+    <button class="sub darkb" id="modesBack"><span>BACK</span></button>
   </div>
 </div>
 
@@ -600,6 +624,6 @@
   <div class="tpad" id="tg">GAS</div>
 </div>
 <div id="fade"></div>
-<script type="module" src="game.js?v=93"></script>
+<script type="module" src="game.js?v=96"></script>
 </body>
 </html>

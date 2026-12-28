@@ -2333,7 +2333,7 @@ function frame(now) {
 }
 
 // ---------------------------------------------------------------- UI
-function showScreen(id) { if (STAGE.on && id !== 'shop') stageLeave(); for (const s of ['menu', 'results', 'board', 'shop', 'profile', 'vs', 'vsRes']) $(s).classList.toggle('hidden', s !== id); if (id) $('hud').classList.add('hidden'); const tabs = id === 'menu' || id === 'profile'; $('mainTabs').classList.toggle('hidden', !tabs); if (tabs) for (const b of $('mainTabs').children) { const on = b.dataset.t === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } }
+function showScreen(id) { if (STAGE.on && id !== 'shop') stageLeave(); for (const s of ['menu', 'results', 'board', 'shop', 'profile', 'vs', 'vsRes', 'modes']) $(s).classList.toggle('hidden', s !== id); if (id) $('hud').classList.add('hidden'); const tabs = id === 'menu' || id === 'profile'; $('mainTabs').classList.toggle('hidden', !tabs); if (tabs) for (const b of $('mainTabs').children) { const on = b.dataset.t === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } }
 function buildMenu() {
   const runs = store.get('runs.' + dayKey + '.' + S.diff + LAYOUT, []).slice().sort((a, b) => a.time - b.time);
   $('trackPick').innerHTML = TRACKS.map((k, n) => { const b = store.get('best.' + dayKey + '.' + k + LAYOUT, null); return `<button class="trk${k === S.diff ? ' sel' : ''}" data-k="${k}"><b class="ant">${n + 1} · ${DIFFS[k].name}</b><span>${DIFFS[k].tag}</span><span class="t">${b ? fmt(b.time) : 'no time yet'}</span></button>`; }).join('');
@@ -2405,7 +2405,7 @@ function openMenu() {
   menuPack(); fitMenu();
   if (!BOARD_PICS[SHOP.board.items[0].id]) boardPics().then(menuPack);
 }
-$('playBtn').onclick = () => { audio.init(); startCourse(false); };
+$('playBtn').onclick = () => { audio.init(); openModes(); };
 $('practiceBtn').onclick = () => { audio.init(); startCourse(true); };
 $('againBtn').onclick = () => restart();
 $('menuBtn').onclick = () => openMenu();
@@ -2622,12 +2622,54 @@ function vsHud() {
   const d = Math.round(S.s - VS.r.s), tx = VS.theirs != null ? 'RIVAL FINISHED' : Math.abs(d) < 2 ? 'NECK AND NECK' : d > 0 ? '1ST · +' + d + ' M' : '2ND · ' + d + ' M'; if (g.textContent !== tx) { g.textContent = tx; g.className = 'ant ' + (VS.theirs != null || d <= -2 ? 'behind' : d >= 2 ? 'ahead' : ''); }
 }
 // ---- buttons
-$('vsBtn').onclick = () => vsOpen(); $('vsHost').onclick = vsHost; $('vsJoin').onclick = vsJoin; $('vsBack').onclick = () => { vsLeave(); openMenu(); };
+function openModes() { // PLAY NOW: pick how to ride
+  const best = getBest(); $('soloBest').textContent = best ? 'BEST ' + fmt(best.time) : "TODAY'S TRACK"; showScreen('modes'); $('soloBtn').focus({ focusVisible: false });
+}
+$('soloBtn').onclick = () => { audio.init(); startCourse(false); }; $('modesBack').onclick = () => openMenu();
+$('vsBtn').onclick = () => vsOpen(); $('vsHost').onclick = vsHost; $('vsJoin').onclick = vsJoin; $('vsBack').onclick = () => { openMenu(); openModes(); };
 $('vsCode').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.code === 'Enter' || e.key === 'Enter') vsJoin(); }); $('vsCode').addEventListener('keyup', (e) => e.stopPropagation());
 $('vsShare').onclick = async () => { const url = location.origin + location.pathname + '?vs=' + VS.code; try { if (isTouch && navigator.share) await navigator.share({ title: 'SkiRun 1 vs 1', text: 'Race me! Room ' + VS.code, url }); else { await navigator.clipboard.writeText(url); vsMsg('Link copied. Send it to your friend.'); } } catch (e) { if (e.name !== 'AbortError') vsMsg('Tell your friend the code above.'); } };
 $('vsAgain').onclick = () => { if (VS.again[0] || VS.gone) return; VS.again[0] = true; vsSend({ t: 'again' }); vsAgain(); }; $('vsQuit').onclick = () => openMenu();
 $('vsStay').onclick = () => $('vsLeaveBox').classList.add('hidden'); $('vsGo').onclick = () => openMenu();
 
+// ---- snowfall inside the PLAY NOW button: soft flakes at different depths in a light wind, over a drift of snow along the bottom
+(() => {
+  const btn = $('playBtn'), cv = $('playSnow'), x = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, F = [];
+  let W = 0, H = 0, dpr = 1, hot = 0, gust = 0, t0 = 0, T = 0, bank = null;
+  // one soft flake, sharp in the middle distance and blurred up close
+  const sprite = (core) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(core, 'rgba(250,253,255,.92)'); q.addColorStop(core + (1 - core) * .45, 'rgba(235,245,255,.32)'); q.addColorStop(1, 'rgba(225,240,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return c; };
+  const SHARP = sprite(.42), SOFT = sprite(.08);
+  const spawn = (f, any) => { const z = Math.random() ** 1.7; return Object.assign(f, { z, x: Math.random() * (W + 40) - 20, y: any ? Math.random() * H : -8 - Math.random() * 14, r: .9 + z * 3.4 + (z > .86 ? 3.5 : 0), v: 9 + z * 27, p: Math.random() * 6.28, w: .6 + Math.random() * 1.5, a: z > .86 ? .4 : .5 + z * .45, kx: 0, ky: 0 }); };
+  // height of the lying snow, 0..1 along the button: thin under the words, a dune in the empty middle, low again under the arrow
+  const hill = (u) => H * (.05 + .20 * Math.exp(-(((u - .68) / .15) ** 2)) + .05 * Math.exp(-(((u - .97) / .07) ** 2)) + .014 * Math.sin(u * 23 + 1) + .008 * Math.sin(u * 51)), floor = (u) => H * (1 - .08 * u), top = (u) => floor(u) - Math.max(2, hill(u));
+  const paintBank = () => {
+    bank = document.createElement('canvas'); bank.width = cv.width; bank.height = cv.height; const g = bank.getContext('2d'), r = mulberry(11); g.scale(dpr, dpr);
+    const line = (d) => { g.beginPath(); g.moveTo(-4, H + 4); for (let i = 0; i <= W + 4; i += 3) g.lineTo(i, top(i / W) + d); g.lineTo(W + 4, H + 4); g.closePath(); };
+    g.shadowColor = 'rgba(6,28,90,.45)'; g.shadowBlur = 7 * dpr; g.shadowOffsetY = -1; line(0); const q = g.createLinearGradient(0, H * .7, 0, H); q.addColorStop(0, '#ffffff'); q.addColorStop(.45, '#eef6ff'); q.addColorStop(1, '#a9c8ee'); g.fillStyle = q; g.fill(); g.shadowColor = 'transparent';
+    g.save(); line(0); g.clip(); // shade on the side away from the light, and grain
+    for (let i = 0; i < W; i += 2) { const u = i / W, s = (top(u + .012) - top(u - .012)) / 6; if (s > 0) { g.fillStyle = `rgba(92,140,205,${Math.min(.34, s * .42)})`; g.fillRect(i, top(u) + 1, 2.5, H); } }
+    for (let i = 0; i < W * 1.3; i++) { const px = r() * W, py = top(px / W) + r() * r() * H * .3; g.fillStyle = r() < .5 ? 'rgba(255,255,255,.9)' : 'rgba(120,160,215,.28)'; g.fillRect(px, py, .8 + r() * .6, .8 + r() * .6); }
+    g.restore();
+    for (let i = 0; i < W * .8; i++) { const px = r() * W; g.fillStyle = `rgba(255,255,255,${.35 + r() * .5})`; g.beginPath(); g.arc(px, top(px / W) - r() * r() * 3, .4 + r() * .8, 0, 6.28); g.fill(); } // loose crumbs, so the edge is not a clean line
+  };
+  const size = () => { const w = btn.offsetWidth, h = btn.offsetHeight; if (!w) return false; const d = Math.min(2, (devicePixelRatio || 1) * 1.25); if (w === W && h === H && d === dpr) return true; W = w; H = h; dpr = d; cv.width = Math.round(W * d); cv.height = Math.round(H * d); F.length = 0; const n = Math.round(clamp(W * H / (PHONE ? 330 : 230), 60, PHONE ? 110 : 260)); for (let i = 0; i < n; i++) F.push(spawn({}, true)); paintBank(); return true; };
+  const draw = (now) => {
+    requestAnimationFrame(draw); if ($('menu').classList.contains('hidden') || S.paused || !size()) { t0 = now; return; }
+    const dt = calm ? 0 : Math.min(.05, (now - t0) / 1000); t0 = now; T += dt; gust = lerp(gust, hot, 1 - Math.exp(-dt * 2.5));
+    const wind = 7 * Math.sin(T * .43) + 5 * Math.sin(T * 1.07 + 2) + gust * 34;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    const one = (f) => {
+      f.p += dt * f.w; f.kx *= Math.exp(-dt * 2.2); f.ky *= Math.exp(-dt * 2.2);
+      f.x += (wind * (.35 + f.z) + Math.sin(f.p) * (4 + f.z * 7) + f.kx) * dt; f.y += (f.v * (1 + gust * .5) + Math.cos(f.p * 1.3) * 3 + f.ky) * dt;
+      if (f.x > W + 22) f.x = -20; else if (f.x < -22) f.x = W + 20; const g = top(clamp(f.x / W, 0, 1)); if (f.y > g + (f.z > .86 ? 12 : 1)) spawn(f);
+      x.globalAlpha = f.a; x.drawImage(f.z > .86 ? SOFT : SHARP, f.x - f.r * 1.6, f.y - f.r * 1.6, f.r * 3.2, f.r * 3.2);
+    };
+    for (const f of F) if (f.z < .5) one(f); x.globalAlpha = 1; x.drawImage(bank, 0, 0, W, H); for (const f of F) if (f.z >= .5) one(f); x.globalAlpha = 1;
+  };
+  btn.addEventListener('pointerenter', () => { hot = 1; }); btn.addEventListener('pointerleave', () => { hot = 0; });
+  btn.addEventListener('pointerdown', () => { for (const f of F) { const u = clamp(f.x / W, 0, 1); if (Math.random() < .6) f.y = top(u) - Math.random() * 5; f.kx = (Math.random() - .3) * 260; f.ky = -90 - Math.random() * 190; } }); // powder thrown up by a press
+  requestAnimationFrame(draw);
+})();
 // ---- shop screen
 let shopCat = 'board';
 // pictures of the real snowboard in every shop colour, rendered once with a small offscreen renderer
