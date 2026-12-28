@@ -2535,8 +2535,8 @@ $('boardClose').onclick = () => showScreen('menu');
 // the free PeerJS broker only introduces them, by a room code. No names, no chat, no accounts: just where the rider is.
 const VS = { on: false, state: 'off', host: false, peer: null, conn: null, code: '', t0: 0, buf: [], off: null, r: null, look: null, mine: null, theirs: null, wins: [0, 0], again: [false, false], last: 0, sendT: 0, tries: 0, pack: null };
 const VS_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', VS_ID = 'skirun-duel-', VS_PUBLIC = 'https://alongdev26-glitch.github.io/skirun-public/', VS_VER = 'v1' + LAYOUT;
-const vsIn = (id) => { for (const k of ['vsPick', 'vsWait', 'vsOff']) $(k).classList.toggle('hidden', k !== id); };
-const vsMsg = (t, bad) => { $('vsMsg').textContent = t || ''; $('vsMsg').classList.toggle('bad', !!bad); };
+const vsIn = (id) => { for (const k of ['vsPick', 'vsWait', 'vsOff', 'vsFindBox']) $(k).classList.toggle('hidden', k !== id); };
+const vsMsg = (t, bad) => { $('vsMsg').textContent = t || ''; $('vsMsg').classList.toggle('bad', !!bad); $('vsMsg').classList.toggle('hidden', !t); };
 const vsSend = (m) => { try { if (VS.conn && VS.conn.open) VS.conn.send(m); } catch (e) { /* the close handler deals with it */ } };
 let vsLibP = null;
 function vsLib() {
@@ -2545,15 +2545,17 @@ function vsLib() {
     s.onload = ok; s.onerror = () => { vsLibP = null; no(new Error('lib')); }; document.head.append(s);
   });
 }
-function vsOpen(code) {
+function vsOpen(code, friend) {
   audio.init(); vsLeave(); showScreen('vs'); vsMsg('');
   if (window.claude || typeof RTCPeerConnection === 'undefined') { vsIn('vsOff'); $('vsLink').href = VS_PUBLIC; return; } // the page inside Claude may not connect to other players
+  if (!code && !friend) return vsFind();
   vsIn('vsPick'); $('vsCode').value = code || ''; if (code) vsJoin();
 }
 const VS_ERR = { 'peer-unavailable': 'No room with this code. Check it with your friend.', 'browser-incompatible': 'This browser cannot race online.' };
 // back to the online screen with a message (and today's track behind it)
 function vsLobby(msg) { vsLeave(); if (!C || S.mode !== 'menu') openMenu(); showScreen('vs'); vsIn('vsPick'); vsMsg(msg, true); }
-function vsFail(type) { if (VS.state === 'race' || VS.state === 'load') vsGone(); else vsLobby(VS_ERR[type] || 'Could not connect. Check the internet and try again.'); }
+function vsFail(type) {
+  if (FQ.on) return findNext(0, 1500); if (VS.state === 'race' || VS.state === 'load') vsGone(); else vsLobby(VS_ERR[type] || 'Could not connect. Check the internet and try again.'); }
 function vsPeer(id, open) {
   const mine = VS.peer = id ? new Peer(id) : new Peer();
   mine.on('open', () => { if (VS.peer === mine) open(mine); });
@@ -2576,18 +2578,19 @@ async function vsJoin() {
 }
 function vsWire(c) {
   VS.conn = c;
-  c.on('open', () => { if (VS.conn !== c) return; VS.last = performance.now(); const e = equipped(), o = shopItem('outfit', e.outfit), b = shopItem('board', e.board); vsSend({ t: 'hi', v: VS_VER, look: { j: o.j, m: o.m, b: b.c } }); });
+  c.on('open', () => { if (VS.conn !== c) return; VS.last = performance.now(); const e = equipped(), o = shopItem('outfit', e.outfit), b = shopItem('board', e.board); vsSend({ t: 'hi', v: VS_VER, look: { j: o.j, m: o.m, b: b.c, o: o.id } }); });
   c.on('data', (m) => { if (VS.conn === c && m && typeof m === 'object') { VS.last = performance.now(); try { vsHear(m); } catch (e) { console.warn('online', e); } } });
   c.on('close', () => { if (VS.conn === c) vsGone(); }); c.on('error', () => { if (VS.conn === c && !c.open) vsFail('net'); });
 }
 const vsCol = (c, d) => /^#[0-9a-f]{6}$/i.test(c) ? c : d;
 function vsHear(m) {
-  if (m.t === 'full') { vsLobby('This room already has two riders.'); }
+  if (m.t === 'full') { if (FQ.on) return findNext((FQ.k + 1) % FIND_N, 300); vsLobby('This room already has two riders.'); }
+  else if (m.t === 'bye') vsGone();
   else if (m.t === 'hi') {
     if (m.v !== VS_VER) { vsLobby('You and your friend have different versions. Both reload the page.'); return; }
-    const q = m.look || {}; VS.look = { j: vsCol(q.j, '#c8202c'), m: vsCol(q.m, '#ffffff'), b: vsCol(q.b, '#ffffff') }; vsMsg('Connected! Getting the track ready...'); if (VS.host) vsNewRace(S.diff);
+    const q = m.look || {}; VS.look = { j: vsCol(q.j, '#c8202c'), m: vsCol(q.m, '#ffffff'), b: vsCol(q.b, '#ffffff') }; if (FQ.on) { if (FQ.on !== 'got') findGot(q); return; } vsMsg('Connected! Getting the track ready...'); if (VS.host) vsNewRace(S.diff);
   }
-  else if (m.t === 'race' && !VS.host && ALL_TRACKS.includes(m.diff) && /^[a-z0-9]{1,24}$/.test(m.seed)) vsLoad(m.diff, m.seed);
+  else if (m.t === 'race' && !VS.host && ALL_TRACKS.includes(m.diff) && /^[a-z0-9]{1,24}$/.test(m.seed)) { if (FQ.on) FQ.race = [m.diff, m.seed]; else vsLoad(m.diff, m.seed); }
   else if (m.t === 'ready' && VS.host && VS.state === 'load') { VS.theirSum = String(m.sum); vsTryGo(); }
   else if (m.t === 'go' && !VS.host && VS.state === 'load') vsGo(3300);
   else if (m.t === 'p' && Array.isArray(m.d) && m.d.length === 9 && m.d.every(Number.isFinite)) {
@@ -2595,6 +2598,74 @@ function vsHear(m) {
   }
   else if (m.t === 'fin' && Number.isFinite(m.time) && m.time > 0 && VS.theirs == null && (VS.state === 'race')) { VS.theirs = m.time; if (VS.mine == null) toast('Rival finished', 'small'); vsJudge(); if (S.mode === 'results') vsShow(); }
   else if (m.t === 'again') { VS.again[1] = true; vsAgain(); }
+}
+// ---- looking for a rival. Meeting places with fixed names on the broker: the first rider to come waits there, the next one finds the name taken and rides to them.
+const FIND_ID = 'skirun-find-' + VS_VER.replace(/[^a-z0-9]/gi, '') + '-', FIND_N = 4, REEL = { x: 0, v: 0, w: 130, on: false, last: 0, stop: null, tick: 0 };
+const FQ = { on: false, k: 0, t: 0, timer: 0, since: 0, dead: [] }; // dead: places whose rider closed the page without a word; the broker keeps such a name for about a minute
+const findFree = () => { const t = performance.now(); for (let i = 0; i < FIND_N; i++) if (!(FQ.dead[i] > t)) return i; return 0; };
+function vsFind() {
+  audio.init(); vsLeave(); showScreen('vs'); vsIn('vsFindBox'); vsMsg('');
+  $('findMsg').className = 'ant'; $('findMsg').textContent = 'LOOKING FOR A RIVAL'; $('findSub').textContent = ''; $('vsFriend').classList.remove('hidden');
+  Object.assign(FQ, { on: true, k: findFree(), since: performance.now() }); VS.wins = [0, 0]; reelStart(); findTry();
+}
+function findDrop() { clearTimeout(FQ.timer); const p = VS.peer; VS.peer = VS.conn = null; if (p) try { p.destroy(); } catch { /* already closed */ } }
+function findNext(k, ms) { findDrop(); if (!FQ.on) return; FQ.k = k; VS.state = 'find'; FQ.timer = setTimeout(findTry, ms); }
+async function findTry() {
+  const run = VS.run = {}, k = FQ.k, live = () => FQ.on && VS.run === run; VS.state = 'find'; clearTimeout(FQ.timer);
+  try { await vsLib(); } catch { if (live()) { $('findSub').textContent = 'No connection. Trying again...'; findNext(0, 4000); } return; }
+  if (!live()) return;
+  const p = VS.peer = new Peer(FIND_ID + k), mine = () => live() && VS.peer === p;
+  FQ.timer = setTimeout(() => { if (mine() && !p.open) findNext(k, 0); }, 12000);
+  p.on('open', () => { // nobody here yet: wait. Further places are only for when the first is busy, so go back and look again now and then
+    if (!mine()) return; clearTimeout(FQ.timer); VS.host = true; if (k) { const look = () => { if (!mine() || VS.conn) return; const f = findFree(); if (f < k) findNext(f, 0); else FQ.timer = setTimeout(look, 3000); }; FQ.timer = setTimeout(look, 5000 + Math.random() * 4000); }
+  });
+  p.on('connection', (c) => {
+    if (!mine() || VS.conn) { c.on('open', () => { c.send({ t: 'full' }); setTimeout(() => c.close(), 500); }); return; }
+    clearTimeout(FQ.timer); vsWire(c); FQ.timer = setTimeout(() => { if (mine() && FQ.on !== 'got') findNext(0, 0); }, 12000); // came and never spoke
+  });
+  p.on('disconnected', () => { if (mine() && !VS.conn) findNext(0, 1500); });
+  p.on('error', (e) => { if (!mine() || (VS.conn && VS.conn.open)) return; if (e.type === 'unavailable-id') { findDrop(); findJoin(k); } else { $('findSub').textContent = 'No connection. Trying again...'; findNext(0, 3000); } });
+}
+function findJoin(k) { // somebody is waiting at this place
+  const run = VS.run = {}, p = VS.peer = new Peer(), mine = () => FQ.on && VS.run === run && VS.peer === p, on = (type) => {
+    if (!mine() || FQ.on === 'got') return; if (type === 'peer-unavailable') return findNext(k, 100 + Math.random() * 400); // just left: take the place
+    if (!type) FQ.dead[k] = performance.now() + 45000; findNext(type ? 0 : findFree(), 100 + Math.random() * 400);
+  };
+  FQ.timer = setTimeout(on, 7000);
+  p.on('open', () => { if (mine()) { VS.host = false; vsWire(p.connect(FIND_ID + k, { reliable: true, serialization: 'json' })); } });
+  p.on('error', (e) => { if (mine() && !(VS.conn && VS.conn.open)) on(e.type); });
+}
+// both have said hello: the reel stops on the rival's suit, then the race loads
+function findGot(q) {
+  clearTimeout(FQ.timer); FQ.on = 'got'; const run = VS.run, items = SHOP.outfit.items; let i = items.findIndex((o) => o.id === q.o);
+  if (VS.host && VS.peer) { const p = VS.peer; setTimeout(() => { if (VS.peer === p && VS.conn) p.disconnect(); }, 2500); } // free the place for the next two; the riders are already talking directly
+  if (i < 0) i = 0; $('vsFriend').classList.add('hidden'); $('findSub').textContent = '';
+  reelStop(i, () => { if (VS.run !== run) return; $('findMsg').textContent = 'RIVAL FOUND!'; $('findMsg').className = 'ant got'; $('findSub').textContent = 'Getting the track ready...'; audio.beep(784, .12); setTimeout(() => audio.beep(1175, .25), 130); });
+  setTimeout(() => { if (VS.run !== run || !FQ.on) return; FQ.on = false; REEL.on = false; if (VS.host) vsNewRace(S.diff); else if (FQ.race) vsLoad(...FQ.race); FQ.race = null; }, 4300);
+}
+function findStop() { clearTimeout(FQ.timer); FQ.on = false; FQ.race = null; REEL.on = false; document.querySelector('#vs .vsw').classList.remove('finding'); }
+function reelStart() {
+  document.querySelector('#vs .vsw').classList.add('finding'); const row = $('reelRow'), items = SHOP.outfit.items;
+  if (!row.children.length) row.innerHTML = items.map((o) => `<div style="--c:${o.j}"><img src="assets/shop/${o.id}.webp" alt=""></div>`).join('');
+  for (const e of row.children) e.className = ''; $('reel').className = 'blur';
+  const go = !REEL.on; Object.assign(REEL, { on: true, v: matchMedia('(prefers-reduced-motion:reduce)').matches ? 90 : 620, stop: null, last: performance.now() }); if (go) requestAnimationFrame(reelFrame);
+}
+function reelStop(i, done) { // exactly two seconds and a half, whatever the frame rate
+  const n = SHOP.outfit.items.length, L = n * REEL.w, to0 = i * REEL.w; let d = ((to0 - REEL.x) % L + L) % L; while (d < REEL.v * .9) d += L;
+  REEL.stop = { t: performance.now(), from: REEL.x, d, T: 2600, i, done }; $('reel').className = '';
+}
+function reelFrame(now) {
+  if (!REEL.on || $('vs').classList.contains('hidden')) { REEL.on = false; return; } requestAnimationFrame(reelFrame);
+  const R = REEL, box = $('reel'), W = box.clientWidth, H = box.clientHeight, row = $('reelRow').children, n = row.length, w = Math.round(H * .66), dt = Math.min(.05, (now - R.last) / 1000); R.last = now;
+  if (Math.abs(w - R.w) > 1) { const f = w / R.w; R.x *= f; if (R.stop) { R.stop.from *= f; R.stop.d *= f; } R.w = w; }
+  if (R.stop) { const s = R.stop, k = clamp((now - s.t) / s.T, 0, 1); R.x = s.from + s.d * (1 - Math.pow(1 - k, 3)); if (k === 1 && s.done) { const f = s.done; s.done = null; row[s.i].className = 'hit'; box.className = 'off'; f(); } }
+  else {
+    R.x += R.v * dt; const sec = Math.floor((now - FQ.since) / 1000), tx = sec < 20 ? '' : 'Nobody else is looking yet. Keep waiting, or send a friend a link.';
+    if (!/No connection/.test($('findSub').textContent) || VS.peer?.open) if ($('findSub').textContent !== tx) $('findSub').textContent = tx;
+    const dots = 'LOOKING FOR A RIVAL ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); if ($('findMsg').textContent !== dots) $('findMsg').textContent = dots;
+  }
+  const L = n * w, tick = Math.floor(R.x / w + .5); if (tick !== R.tick) { R.tick = tick; if (R.stop) audio.beep(520, .03, 'square', .05); }
+  for (let i = 0; i < n; i++) { let x = ((i * w - R.x) % L + L * 1.5) % L - L / 2; const e = row[i], near = Math.max(0, 1 - Math.abs(x) / w); e.style.width = w - 12 + 'px'; e.style.transform = `translate3d(${(W / 2 + x - w / 2 + 6).toFixed(1)}px,0,0) scale(${(1 + near * .07).toFixed(3)})`; }
 }
 // ---- one race
 function vsNewRace(diff) { VS.tries = 0; vsPropose(diff); }
@@ -2657,6 +2728,7 @@ function vsShow() {
 function vsAgain() { if (S.mode === 'results') vsShow(); if (VS.again[0] && VS.again[1]) { VS.paid = false; VS.again = [false, false]; if (VS.host) vsNewRace(ALL_TRACKS[Math.random() * ALL_TRACKS.length | 0]); } }
 // the other side is gone
 function vsGone() {
+  if (FQ.on) { if (FQ.on === 'got') { FQ.race = null; FQ.on = true; $('findMsg').className = 'ant'; $('vsFriend').classList.remove('hidden'); reelStart(); return findNext(0, 200 + Math.random() * 500); } return findNext((FQ.k + 1) % FIND_N, 500); } // lost before the race: keep looking
   if (VS.gone) return; const st = VS.state; VS.gone = true; if (VS.peer) { const p = VS.peer; VS.peer = VS.conn = null; try { p.destroy(); } catch { /* already closed */ } }
   if (S.mode === 'results' && VS.on) { if (!VS.judged) { VS.judged = true; VS.win = 1; VS.wins[0]++; } vsShow(); return; }
   if (S.mode === 'finish' && VS.on) { if (!VS.judged) { VS.judged = true; VS.win = 1; VS.wins[0]++; } return; }
@@ -2664,6 +2736,7 @@ function vsGone() {
   vsLobby('Your rival left.');
 }
 function vsLeave() {
+  vsSend({ t: 'bye' }); findStop();
   const p = VS.peer, was = VS.on; Object.assign(VS, { on: false, state: 'off', peer: null, conn: null, run: null, gone: false, buf: [], r: null, wins: [0, 0], again: [false, false], paid: false, mine: null, theirs: null, judged: false });
   if (p) setTimeout(() => { try { p.destroy(); } catch { /* already closed */ } }, 60);
   $('vsJoin').disabled = false; $('vsLeaveBox').classList.add('hidden'); $('vsTag').style.display = 'none'; document.body.classList.remove('vs'); if (VS.pack) for (const im of VS.pack.parts) im.count = 0;
@@ -2736,10 +2809,10 @@ function vsHud() {
 }
 // ---- buttons
 function openModes() { // PLAY NOW: pick how to ride
-  const best = getBest(); $('soloBest').textContent = best ? 'BEST ' + fmt(best.time) : "TODAY'S TRACK"; showScreen('modes'); $('soloBtn').focus({ focusVisible: false });
+  showScreen('modes'); $('soloBtn').focus({ focusVisible: false });
 }
 $('soloBtn').onclick = () => { audio.init(); startCourse(false); }; $('modesBack').onclick = () => openMenu();
-$('vsBtn').onclick = () => vsOpen(); $('vsHost').onclick = vsHost; $('vsJoin').onclick = vsJoin; $('vsBack').onclick = () => { openMenu(); openModes(); };
+$('vsBtn').onclick = () => vsOpen(); $('vsFriend').onclick = () => vsOpen(null, true); $('vsHost').onclick = vsHost; $('vsJoin').onclick = vsJoin; $('vsBack').onclick = () => { openMenu(); openModes(); };
 $('vsCode').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.code === 'Enter' || e.key === 'Enter') vsJoin(); }); $('vsCode').addEventListener('keyup', (e) => e.stopPropagation());
 $('vsShare').onclick = async () => { const url = location.origin + location.pathname + '?vs=' + VS.code; try { if (isTouch && navigator.share) await navigator.share({ title: 'SkiRun 1 vs 1', text: 'Race me! Room ' + VS.code, url }); else { await navigator.clipboard.writeText(url); vsMsg('Link copied. Send it to your friend.'); } } catch (e) { if (e.name !== 'AbortError') vsMsg('Tell your friend the code above.'); } };
 $('vsAgain').onclick = () => { if (VS.again[0] || VS.gone) return; VS.again[0] = true; vsSend({ t: 'again' }); vsAgain(); }; $('vsQuit').onclick = () => openMenu();
