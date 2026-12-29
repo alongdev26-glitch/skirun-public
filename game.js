@@ -2545,9 +2545,14 @@ function vsLib() {
     s.onload = ok; s.onerror = () => { vsLibP = null; no(new Error('lib')); }; document.head.append(s);
   });
 }
+function vsAway(code, friend) {
+  const u = VS_PUBLIC + '?vs=' + (code || (friend ? 'friend' : 'find')); vsIn('vsFindBox'); $('vsOff').classList.remove('hidden'); $('vsLink').href = u;
+  $('findMsg').className = 'ant'; $('findMsg').textContent = code ? 'YOUR FRIEND IS WAITING' : 'FIND A RIVAL'; $('findSub').textContent = 'The search opens in a new tab, on the public page of the game.'; $('vsFriend').classList.add('hidden');
+  reelStart(); REEL.demo = true; if (REEL.v > 90) REEL.v = 260; $('reel').className = ''; $('vsLink').click();
+}
 function vsOpen(code, friend) {
   audio.init(); vsLeave(); showScreen('vs'); vsMsg('');
-  if (window.claude || typeof RTCPeerConnection === 'undefined') { vsIn('vsOff'); $('vsLink').href = VS_PUBLIC; return; } // the page inside Claude may not connect to other players
+  if (window.claude || typeof RTCPeerConnection === 'undefined') { vsAway(code, friend); return; } // the page inside Claude may not connect to other players
   if (!code && !friend) return vsFind();
   vsIn('vsPick'); $('vsCode').value = code || ''; if (code) vsJoin();
 }
@@ -2648,7 +2653,7 @@ function reelStart() {
   document.querySelector('#vs .vsw').classList.add('finding'); const row = $('reelRow'), items = SHOP.outfit.items;
   if (!row.children.length) row.innerHTML = items.map((o) => `<div style="--c:${o.j}"><img src="assets/shop/${o.id}.webp" alt=""></div>`).join('');
   for (const e of row.children) e.className = ''; $('reel').className = 'blur';
-  const go = !REEL.on; Object.assign(REEL, { on: true, v: matchMedia('(prefers-reduced-motion:reduce)').matches ? 90 : 620, stop: null, last: performance.now() }); if (go) requestAnimationFrame(reelFrame);
+  const go = !REEL.on; Object.assign(REEL, { on: true, demo: false, v: matchMedia('(prefers-reduced-motion:reduce)').matches ? 90 : 620, stop: null, last: performance.now() }); if (go) requestAnimationFrame(reelFrame);
 }
 function reelStop(i, done) { // exactly two seconds and a half, whatever the frame rate
   const n = SHOP.outfit.items.length, L = n * REEL.w, to0 = i * REEL.w; let d = ((to0 - REEL.x) % L + L) % L; while (d < REEL.v * .9) d += L;
@@ -2656,16 +2661,16 @@ function reelStop(i, done) { // exactly two seconds and a half, whatever the fra
 }
 function reelFrame(now) {
   if (!REEL.on || $('vs').classList.contains('hidden')) { REEL.on = false; return; } requestAnimationFrame(reelFrame);
-  const R = REEL, box = $('reel'), W = box.clientWidth, H = box.clientHeight, row = $('reelRow').children, n = row.length, w = Math.round(H * .66), dt = Math.min(.05, (now - R.last) / 1000); R.last = now;
+  const R = REEL, box = $('reel'), W = box.clientWidth, H = box.clientHeight, row = $('reelRow').children, n = row.length, w = Math.round(H * .56), dt = Math.min(.05, (now - R.last) / 1000); R.last = now;
   if (Math.abs(w - R.w) > 1) { const f = w / R.w; R.x *= f; if (R.stop) { R.stop.from *= f; R.stop.d *= f; } R.w = w; }
   if (R.stop) { const s = R.stop, k = clamp((now - s.t) / s.T, 0, 1); R.x = s.from + s.d * (1 - Math.pow(1 - k, 3)); if (k === 1 && s.done) { const f = s.done; s.done = null; row[s.i].className = 'hit'; box.className = 'off'; f(); } }
   else {
-    R.x += R.v * dt; const sec = Math.floor((now - FQ.since) / 1000), tx = sec < 20 ? '' : 'Nobody else is looking yet. Keep waiting, or send a friend a link.';
+    R.x += R.v * dt; if (!R.demo) { const sec = Math.floor((now - FQ.since) / 1000), tx = sec < 20 ? '' : 'Nobody else is looking yet. Keep waiting, or send a friend a link.';
     if (!/No connection/.test($('findSub').textContent) || VS.peer?.open) if ($('findSub').textContent !== tx) $('findSub').textContent = tx;
-    const dots = 'LOOKING FOR A RIVAL ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); if ($('findMsg').textContent !== dots) $('findMsg').textContent = dots;
+    const dots = 'LOOKING FOR A RIVAL ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); if ($('findMsg').textContent !== dots) $('findMsg').textContent = dots; }
   }
   const L = n * w, tick = Math.floor(R.x / w + .5); if (tick !== R.tick) { R.tick = tick; if (R.stop) audio.beep(520, .03, 'square', .05); }
-  for (let i = 0; i < n; i++) { let x = ((i * w - R.x) % L + L * 1.5) % L - L / 2; const e = row[i], near = Math.max(0, 1 - Math.abs(x) / w); e.style.width = w - 12 + 'px'; e.style.transform = `translate3d(${(W / 2 + x - w / 2 + 6).toFixed(1)}px,0,0) scale(${(1 + near * .07).toFixed(3)})`; }
+  for (let i = 0; i < n; i++) { let x = ((i * w - R.x) % L + L * 1.5) % L - L / 2; const e = row[i], near = Math.max(0, 1 - Math.abs(x) / w); e.style.height = w - 12 + 'px'; e.style.transform = `translate3d(0,${(H / 2 - x - w / 2 + 6).toFixed(1)}px,0) scale(${(1 + near * .07).toFixed(3)})`; }
 }
 // ---- one race
 function vsNewRace(diff) { VS.tries = 0; vsPropose(diff); }
@@ -3406,7 +3411,7 @@ if (matchMedia('(pointer:coarse)').matches) {
   showDL(true); await new Promise((r) => setTimeout(r, 350)); // let him see it reach the end
   $('loading').classList.add('hidden');
   openMenu();
-  { const q = new URLSearchParams(location.search).get('vs'); if (q && /^[A-Za-z0-9]{5}$/.test(q)) { try { history.replaceState(null, '', location.pathname); } catch { /* fine without */ } vsOpen(q.toUpperCase()); } } // came from a friend's link
+  { const q = new URLSearchParams(location.search).get('vs'); if (q && /^[A-Za-z0-9]{5}$/.test(q)) { try { history.replaceState(null, '', location.pathname); } catch { /* fine without */ } vsOpen(q.toUpperCase()); } else if (q === 'find' || q === 'friend') { try { history.replaceState(null, '', location.pathname); } catch { /* fine without */ } vsOpen(null, q === 'friend'); } } // came from a friend's link
   requestAnimationFrame(frame);
 })();
 window.claude?.hot?.snapshot?.(() => ({}));

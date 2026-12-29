@@ -457,8 +457,15 @@
   @media(max-width:430px){#shop .crate{gap:8px;padding:9px 10px}#shop .crate>img,#shop .crate>svg{flex-basis:62px;width:62px;height:52px}#shop .crate .cx h2{font-size:18px;line-height:22px}#shop .cprice{padding:0 10px;font-size:14px}}
   #crateBox th,#crateBox td{padding-left:3px;padding-right:3px;font-size:12px}#crateBox th.slb,#crateBox tr.slb th{font:800 12px/14px "Barlow Condensed",Archivo,sans-serif;letter-spacing:0}
   /* ---------- the mountain behind the menu ---------- */
-  #menu,#modes{background:linear-gradient(180deg,rgba(7,20,44,.1),rgba(7,20,44,.42)),url(assets/ui/home_bg.webp) 24% 50%/cover #1d3a6e}
+  #menu,#modes,#vs{background:linear-gradient(180deg,rgba(7,20,44,.1),rgba(7,20,44,.42)),url(assets/ui/home_bg.webp) 24% 50%/cover #1d3a6e}
   #menu.wide{background:linear-gradient(90deg,rgba(6,20,44,.5),rgba(6,20,44,.08) 46%,rgba(6,20,44,0) 70%),linear-gradient(0deg,rgba(6,20,44,.35),rgba(6,20,44,0) 34%),url(assets/ui/home_bg.webp) 50% 40%/cover #1d3a6e}
+  /* ---------- the reel stands up ---------- */
+  #reel{width:min(300px,100%);height:min(400px,44vh)}
+  #reel:after{background:linear-gradient(180deg,#061a40,rgba(6,26,64,0) 26%,rgba(6,26,64,0) 74%,#061a40)}#reel.off:after{background:linear-gradient(180deg,#061a40,rgba(6,26,64,.5) 20%,rgba(6,26,64,0) 30%,rgba(6,26,64,0) 70%,rgba(6,26,64,.5) 80%,#061a40)}
+  #reelRow div{top:0;left:12%;width:76%;height:auto}
+  #reel .pin,#reel .pin.b{top:50%;bottom:auto;margin:-13px 0 0;border:13px solid transparent}#reel .pin{left:-2px;border-left:18px solid #ffc531;border-right:0}#reel .pin.b{left:auto;right:-2px;border-right:18px solid #ffc531;border-left:0}
+  .vsw.finding{width:min(440px,100%)}
+  @media(max-height:480px){.vsw.finding{position:relative;padding-left:236px;width:min(680px,100%);min-height:min(330px,88vh);align-content:center;justify-content:center}.vsw.finding>.sub{flex:0 0 auto;height:auto}.vsw.finding #reel{position:absolute;left:0;top:0;bottom:0;height:auto;width:212px}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -603,7 +610,7 @@
       <div class="vsj"><input id="vsCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE"><button class="sub light" id="vsJoin"><span>JOIN</span></button></div>
     </div>
     <div id="vsWait" class="hidden"><p>Your room code</p><div id="vsRoom" class="ant">·····</div><button class="sub light" id="vsShare"><span>SEND THE LINK</span></button></div>
-    <div id="vsOff" class="hidden"><p>Online races run on the public page of the game. This page cannot connect to other players.</p><a id="vsLink" class="play" target="_blank" rel="noopener"><span>OPEN THE PUBLIC PAGE</span></a></div>
+    <div id="vsOff" class="hidden"><a id="vsLink" class="play" target="_blank" rel="noopener"><span>START THE SEARCH</span></a></div>
     <p id="vsMsg" role="status"></p>
     <button class="sub darkb" id="vsBack"><span>BACK</span></button>
   </div>
@@ -688,6 +695,6 @@
   <div class="tpad" id="tg">GAS</div>
 </div>
 <div id="fade"></div>
-<script type="module" src="game.js?v=102"></script>
+<script type="module" src="game.js?v=104"></script>
 </body>
 </html>
