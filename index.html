@@ -163,7 +163,7 @@
   /* coins */
   .way{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--navy);color:var(--dtxt)}.way .cn{width:40px;height:40px;margin:0;flex:none}.way div{flex:1}.way div b{display:block;font:800 16px/20px Archivo,Anton,sans-serif;color:#fff;text-transform:uppercase}.way>strong{font:800 28px/32px Archivo,Anton,sans-serif;color:var(--gold)}
   /* crates */
-  .odds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.odds div{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;color:#fff;border:2px solid transparent;font:800 12px/14px Archivo,Anton,sans-serif;letter-spacing:.6px}.odds b{font-size:28px;line-height:32px;text-align:right;letter-spacing:-.25px}
+  .odds{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.odds div{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;color:#fff;border:2px solid transparent;font:800 12px/14px Archivo,Anton,sans-serif;letter-spacing:.6px}.odds b{font-size:28px;line-height:32px;text-align:right;letter-spacing:-.25px}
   .t0{background:var(--pri2)}#shop .t1{background:#e0f2fe;color:#0c4a6e;border-color:var(--cyan)}.t2{background:var(--indigo)}
   .crate{position:relative;display:flex;align-items:center;gap:10px;padding:12px;border:2px solid var(--navy);border-radius:16px;color:#fff;cursor:pointer}.crate.sel{box-shadow:0 0 0 3px var(--ice)}
   .crate>svg{flex:0 0 80px;height:64px;border-radius:6px;border:1px solid rgba(255,255,255,.9);background:linear-gradient(#cfe6ff,#fff)}.crate .cx{flex:1;min-width:0}.crate .cx .slb{display:block}
@@ -450,6 +450,15 @@
   @media(max-width:600px){.vcard .rb{left:-92px}.vcard .rr{right:-92px}.vcard small{font-size:12px;padding:5px 16px}}
   @media(max-height:480px){.vcard{height:104px;gap:3px}.vcard .vt{font-size:58px}.vcard small{font-size:12px;line-height:16px;padding:4px 14px}}
   @media(prefers-reduced-motion:reduce){.vcard,.vcard img{transition:none}}
+  /* ---------- five crates ---------- */
+  #shop .odds div{padding:8px 6px;gap:5px;border-radius:9px;font:800 13px/14px "Barlow Condensed",Archivo,sans-serif;letter-spacing:0;min-width:0}#shop .odds b{font-size:19px;line-height:22px}
+  #shop .t1{background:#6d28d9;color:#fff;border-color:transparent}#shop .t2{background:#e0f2fe;color:#0c4a6e;border-color:var(--cyan)}#shop .t3{background:#ffc53d;color:#3b2300;border-color:#b86a06}#shop .t4{background:#991b2b;color:#fff}
+  #shop .crate{padding:9px 12px;border-color:var(--navy)}#shop .crate .cx h2{white-space:nowrap}
+  @media(max-width:430px){#shop .crate{gap:8px;padding:9px 10px}#shop .crate>img,#shop .crate>svg{flex-basis:62px;width:62px;height:52px}#shop .crate .cx h2{font-size:18px;line-height:22px}#shop .cprice{padding:0 10px;font-size:14px}}
+  #crateBox th,#crateBox td{padding-left:3px;padding-right:3px;font-size:12px}#crateBox th.slb,#crateBox tr.slb th{font:800 12px/14px "Barlow Condensed",Archivo,sans-serif;letter-spacing:0}
+  /* ---------- the mountain behind the menu ---------- */
+  #menu,#modes{background:linear-gradient(180deg,rgba(7,20,44,.1),rgba(7,20,44,.42)),url(assets/ui/home_bg.webp) 24% 50%/cover #1d3a6e}
+  #menu.wide{background:linear-gradient(90deg,rgba(6,20,44,.5),rgba(6,20,44,.08) 46%,rgba(6,20,44,0) 70%),linear-gradient(0deg,rgba(6,20,44,.35),rgba(6,20,44,0) 34%),url(assets/ui/home_bg.webp) 50% 40%/cover #1d3a6e}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -679,6 +688,6 @@
   <div class="tpad" id="tg">GAS</div>
 </div>
 <div id="fade"></div>
-<script type="module" src="game.js?v=101"></script>
+<script type="module" src="game.js?v=102"></script>
 </body>
 </html>

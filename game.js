@@ -2885,7 +2885,7 @@ function boardPics() {
   })().catch((e) => console.warn('board pictures', e));
   return boardPicsBusy;
 }
-const RARITY = (price) => price === 0 ? ['STANDARD', '#8fb3e0'] : price < 300 ? ['RARE', '#4aa3ff'] : price < 600 ? ['EXOTIC', '#38d0f5'] : ['MYTHIC', '#7484ff'];
+const RARITY = (price) => price === 0 ? ['STANDARD', '#8fb3e0'] : price < 200 ? ['RARE', '#4aa3ff'] : price < 300 ? ['EPIC', '#a96bff'] : price < 400 ? ['EXOTIC', '#38d0f5'] : price < 700 ? ['LEGENDARY', '#ffb52e'] : ['MYTHIC', '#ff5a6a'];
 const SHOP_ICONS = {
   board: '<svg viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-20 12 12)"/><circle cx="8.5" cy="13.2" r="1.1" fill="currentColor"/><circle cx="15.5" cy="10.8" r="1.1" fill="currentColor"/></svg>',
   outfit: '<svg viewBox="0 0 24 24"><path d="M8 3l4 2 4-2 5 4-3 4-2-1v11H8V10l-2 1-3-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -2967,12 +2967,12 @@ function weekRow() {
 const head = (t, r = '') => `<div class="sh"><h2>${t}</h2><span class="slb">${r}</span></div>`;
 const grid = (h) => `<div class="igrid">${h}</div>`;
 // ---- crates: a board and a bonus item, bought with coins. The odds below are the ones really used, and they are shown to the player.
-const TIERS = ['RARE', 'EXOTIC', 'MYTHIC'];
-const CRATES = [{ name: 'RARE', price: 500, odds: [95, 4.5, .5], sub: '2 ITEMS · RARE OR BETTER' }, { name: 'EXOTIC', price: 1050, odds: [0, 95, 5], sub: '2 ITEMS · EXOTIC OR BETTER' }, { name: 'MYTHIC', price: 1995, odds: [0, 0, 100], sub: '2 ITEMS · MYTHIC' }];
+const TIERS = ['RARE', 'EPIC', 'EXOTIC', 'LEGENDARY', 'MYTHIC'];
+const CRATES = [[500, 70, 20, 7, 2.5, .5], [750, 0, 75, 17, 6.5, 1.5], [1050, 0, 0, 78, 18, 4], [1500, 0, 0, 0, 90, 10], [1995, 0, 0, 0, 0, 100]].map(([price, ...odds], i) => ({ name: TIERS[i], price, odds, sub: i < 4 ? 'OR BETTER · 2 ITEMS' : '2 ITEMS' }));
 const tierOf = (it) => TIERS.indexOf(RARITY(it.price)[0]);
 const cratePool = (t, board) => Object.entries(SHOP).filter(([c]) => (c === 'board') === board).flatMap(([c, v]) => v.items.filter((i) => i.price > 0 && !i.pack && !i.flag && tierOf(i) === t).map((it) => [c, it]));
-const rollTier = (odds) => { let r = Math.random() * 100; for (let i = 0; i < 3; i++) if ((r -= odds[i]) < 0) return i; return odds.findLastIndex((o) => o > 0); };
-const CRATE_COLS = [['#1565c0', '#0d4b94', '#f5f9ff'], ['#38bdf8', '#0284c7', '#f5fdff'], ['#31449c', '#1b2563', '#d5ddf0']];
+const rollTier = (odds) => { let r = Math.random() * 100; for (let i = 0; i < TIERS.length; i++) if ((r -= odds[i]) < 0) return i; return odds.findLastIndex((o) => o > 0); };
+const CRATE_COLS = [['#1565c0', '#0d4b94', '#f5f9ff'], ['#8b45e0', '#5b21a6', '#f3eaff'], ['#38bdf8', '#0284c7', '#f5fdff'], ['#f5a623', '#b86a06', '#fff6e0'], ['#c22536', '#7a0f1e', '#ffe3c2']];
 const cratePic = (i) => { const [a, b, w] = CRATE_COLS[i]; return `<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M8 20l30-10 34 8-30 11z" fill="${w}"/><path d="M8 20l34 9v27L8 45z" fill="${a}"/><path d="M42 29l30-11v26L42 56z" fill="${b}"/><path d="M8 28l34 9v7L8 35z" fill="${w}"/><path d="M42 37l30-11v7L42 44z" fill="${w}" opacity=".85"/><path d="M8 20l34 9 30-11M42 29v27" stroke="#0a1628" stroke-width="1.500" fill="none"/><path d="M22 27l4 1v6l-4-1z" fill="#0a1628"/></svg>`; };
 function openCrate(i) {
   audio.init(); const c = CRATES[i]; crateSel = i; if (!pay(c.price, [])) { openView('coins'); return; }
@@ -3002,7 +3002,7 @@ function crateInside() {
 function cratesBody() {
   const c = CRATES[crateSel], short = c.price - wallet();
   return `<div class="odds">${TIERS.map((t, i) => `<div class="t${i}">${t}<b>${c.odds[i]}%</b></div>`).join('')}</div><p style="margin:0;font-weight:700">Guaranteed: 1 board + 1 bonus item</p><div class="rows" style="gap:12px">`
-    + CRATES.map((k, i) => `<div class="crate t${i}${i === crateSel ? ' sel' : ''}" data-crate="${i}">${i === 1 ? '<span class="pop slb">POPULAR</span>' : ''}${cratePic(i)}<span class="cx"><h2>${k.name}</h2><span class="slb">${k.sub}</span></span><button class="cprice" data-open="${i}" aria-label="Open the ${k.name.toLowerCase()} crate for ${k.price} coins">${coinsTxt(k.price)}</button></div>`).join('')
+    + CRATES.map((k, i) => `<div class="crate t${i}${i === crateSel ? ' sel' : ''}" data-crate="${i}">${i === 2 ? '<span class="pop slb">POPULAR</span>' : ''}${cratePic(i)}<span class="cx"><h2>${k.name}</h2><span class="slb">${k.sub}</span></span><button class="cprice" data-open="${i}" aria-label="Open the ${k.name.toLowerCase()} crate for ${k.price} coins">${coinsTxt(k.price)}</button></div>`).join('')
     + `</div><div class="infoot">${short > 0 ? `<button class="sbuy half" data-go="coins">GET COINS · NEED ${num(short)}</button>` : `<button class="sbuy half" data-open="${crateSel}">OPEN ${c.name}</button>`}<button class="sbuy alt half" id="crateIn">WHAT'S INSIDE?</button></div>`;
 }
 function shopBody() {
@@ -3052,7 +3052,7 @@ function buildSpot() {
     if (eq[shopCat] === it.id) btn = done; else if (hasItem(it, own)) btn = '<button class="sbuy" id="spotBtn">EQUIP</button>';
     else if (it.pack) { btn = buy(weekPack().price); act = () => packClick(weekPack()); }
     else btn = buy(priceNow(it), it.price);
-  } else { title = shopView === 'gear' ? 'RIDER' : ''; col = shopView === 'crates' ? ['#4aa3ff', '#38d0f5', '#7484ff'][crateSel] : '#4aa3ff'; if (shopView === 'coins') { btn = '<button class="sbuy" id="spotBtn">RIDE FOR COINS</button>'; act = () => $('playBtn').click(); } }
+  } else { title = shopView === 'gear' ? 'RIDER' : ''; col = shopView === 'crates' ? ['#4aa3ff', '#a96bff', '#38d0f5', '#ffb52e', '#ff5a6a'][crateSel] : '#4aa3ff'; if (shopView === 'coins') { btn = '<button class="sbuy" id="spotBtn">RIDE FOR COINS</button>'; act = () => $('playBtn').click(); } }
   g.querySelectorAll('.item[data-id]').forEach((b) => b.classList.toggle('sel', !pk && b.dataset.id === shopPick)); g.querySelectorAll('[data-pack]').forEach((b) => b.classList.toggle('sel', shopView === 'packs' && !!pk && b.dataset.pack === pk.id));
   const sp = $('shopSpot'), inline = $('inFoot'); sp.style.setProperty('--sr', col);
   sp.innerHTML = `<div class="stage">${STAGE.ready ? '' : itemPic(it || shopItem('board', look.board), true, it ? shopCat : 'board')}</div>${title ? `<div class="stag"><span>${title}</span></div>` : ''}${shopView === 'gear' && shopCat !== 'smoke' && shopCat !== 'trail' && shopCat !== 'finish' ? lockerInfo(look) : ''}`;
@@ -3192,7 +3192,7 @@ function loadStage() {
     }
     // the crate in the crates room: planks and a white band, in the colours of the chosen tier
     { const g = T.crate = new THREE.Group(), box = new THREE.BoxGeometry(2.1, 1.5, 1.5), c = document.createElement('canvas'); c.width = 512; c.height = 366; T.crateTex = new THREE.CanvasTexture(c); T.crateTex.colorSpace = THREE.SRGBColorSpace; T.crateTex.anisotropy = 16;
-      const b = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ map: T.crateTex, roughness: .6 })), lid = new THREE.Mesh(new THREE.BoxGeometry(2.2, .16, 1.6), T.crateLid = new THREE.MeshStandardMaterial({ roughness: .5 })); b.position.y = .75; lid.position.y = 1.54; b.castShadow = lid.castShadow = b.receiveShadow = true; g.add(b, lid); g.position.set(-.55, 0, -.95); sc.add(g); }
+      const b = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ map: T.crateTex, roughness: .6 })), lid = new THREE.Mesh(new THREE.BoxGeometry(2.2, .16, 1.6), T.crateLid = new THREE.MeshStandardMaterial({ roughness: .5 })); b.position.y = .75; lid.position.y = 1.54; b.castShadow = lid.castShadow = b.receiveShadow = true; g.add(b, lid); g.position.set(0, 0, -.5); sc.add(g); }
     buildRoom(T);
     // falling snow
     { const n = PHONE ? 90 : 170, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set([(Math.random() - .5) * 7, Math.random() * 4.5, (Math.random() - .5) * 5], i * 3); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); T.snow = new THREE.Points(g, new THREE.PointsMaterial({ size: .045, map: spray.mesh.material.map, color: '#fff', transparent: true, opacity: .85, depthWrite: false })); T.snow.frustumCulled = false; sc.add(T.snow); }
@@ -3239,7 +3239,7 @@ function stageFrame(dt) {
     T.mode = mode; T.t = 0; T.a = 0.6; T.yaw = T.spin = 0; SK.rider.position.set(0, 0, 0);
     const room = T.inRoom = mode === 'locker' || mode === 'lface'; T.room.visible = room; T.floor.visible = !room; T.beams.forEach((b) => { b.visible = !room; }); T.spots.forEach((l) => { l.intensity = room ? 0 : 42; }); T.warm.intensity = room ? 9 : 0; T.cold.intensity = room ? 7 : 0;
     T.pod.visible = !room && mode !== 'drift' && mode !== 'crate'; T.crate.visible = mode === 'crate'; T.sm.visible = T.tr.visible = mode === 'drift'; if (T.show) T.show.visible = mode !== 'drift' && mode !== 'face' && mode !== 'crate' && !room;
-    SK.board.visible = mode !== 'dance' || !!SK.fallback; for (const q of T.smP) q.life = 0; T.trInit = false;
+    SK.board.visible = mode !== 'dance' || !!SK.fallback; SK.root.visible = mode !== 'crate'; for (const q of T.smP) q.life = 0; T.trInit = false;
   }
   T.t += dt; T.idle += dt; if (T.idle > 1.2) T.spin += dt * 0.55 * k;
   const c = getComputedStyle($('shopSpot')).getPropertyValue('--sr').trim(); if (c !== T.tc) { T.tc = c; for (const q of T.tint) q.set(c || '#fff'); }
@@ -3271,7 +3271,7 @@ function stageFrame(dt) {
     if (T.show) T.show.position.set(1.02, 0.30 * 1.15 + 0.77, -0.24);
     SK.root.position.set(0, 0.6004 * 1.15, 0); SK.body.rotation.set(0, 0, 0);
     if (mode === 'crate') { T.shake = Math.max(0, (T.shake || 0) - dt * 1.4); T.crate.rotation.set(0, .42 + T.yaw * .4, Math.sin(T.t * 46) * .05 * T.shake * k); T.crate.position.y = Math.abs(Math.sin(T.t * 23)) * .12 * T.shake * k;
-      SK.root.position.set(.95, .02, .35); SK.root.rotation.set(0, .5 + T.yaw + Math.sin(T.t * .7 * k) * .2, 0); Object.assign(pose, { sit: 0, crouch: .12 + Math.sin(T.t * 1.8) * .05 * k, tuck: 0, drift: 0, lean: 0 }); applyPose(dt); cy = 1.5; cz = 6; ty = 1.02; }
+      SK.root.visible = false; cy = 1.5; cz = 6; ty = 1.02; }
     else if (mode === 'face') { SK.root.rotation.set(0, 0.75 + T.yaw + Math.sin(T.t * 0.7 * k) * 0.35, 0); Object.assign(pose, { sit: 0, crouch: 0.1 + Math.sin(T.t * 1.8) * 0.03 * k, tuck: 0, drift: 0, lean: 0 }); applyPose(dt); SK.bones.head.getWorldPosition(vA); cx = tx = vA.x; ty = vA.y + 0.09; cy = ty + 0.1; cz = 2.15; }
     else if (mode === 'dance' && !SK.fallback) { SK.root.rotation.set(0, T.yaw + Math.sin(T.spin * 0.8) * 0.45, 0); applyDance(T.t * k); }
     else { SK.root.rotation.set(0, 0.9 + T.yaw + T.spin, 0); Object.assign(pose, { sit: 0, crouch: 0.12 + Math.sin(T.t * 1.8) * 0.05 * k, tuck: 0, drift: 0, lean: 0 }); applyPose(dt); }
