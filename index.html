@@ -467,6 +467,9 @@
   .vsw.finding{width:min(440px,100%)}
   @media(max-height:480px){.vsw.finding{position:relative;padding-left:236px;width:min(680px,100%);min-height:min(330px,88vh);align-content:center;justify-content:center}.vsw.finding>.sub{flex:0 0 auto;height:auto}.vsw.finding #reel{position:absolute;left:0;top:0;bottom:0;height:auto;width:212px}}
   #shop .opic.gog{object-fit:contain;filter:drop-shadow(0 4px 7px rgba(3,14,40,.4))}#shop .part .opic.gog,#shop .part .gpic{width:44px;height:36px;filter:none}
+  @media(max-width:899px) and (max-aspect-ratio:1/1),(max-height:560px) and (min-aspect-ratio:1/1){.lkinfo .attr{display:grid;grid-template-columns:repeat(2,58px);gap:7px 8px}#shop .attr button{flex-direction:column;gap:3px;font-size:11px}.attr svg{width:44px;height:44px;padding:8px}.attr button.on svg{padding:7px}}
+  @media(min-width:520px) and (max-width:899px) and (max-aspect-ratio:1/1){.lkinfo{width:250px}.lkinfo .attr{grid-template-columns:repeat(4,58px)}}
+  @media(max-width:519px) and (max-height:720px) and (max-aspect-ratio:1/1){.lkinfo .sa{display:none}.lkinfo{top:58px}.lkinfo .tags{margin-bottom:7px}#shop .lkinfo h2{font-size:23px;line-height:23px;margin-bottom:5px}.lkinfo .attr{gap:4px 8px}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -696,6 +699,6 @@
   <div class="tpad" id="tg">GAS</div>
 </div>
 <div id="fade"></div>
-<script type="module" src="game.js?v=105"></script>
+<script type="module" src="game.js?v=106"></script>
 </body>
 </html>
