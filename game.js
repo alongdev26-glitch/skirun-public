@@ -3023,17 +3023,16 @@ function openParks() {
   for (const e of [...$('pkPins').children, ...$('pkList').children]) e.onclick = () => { if (PK.sel === e.dataset.k) parkGo(); else { audio.init(); audio.beep(760, .06); parkPick(e.dataset.k); } };
   parkFit(); parkPick(PK.sel); $('pkSound').setAttribute('aria-pressed', audio.on);
 }
-function parkFit() { // the whole map is always in view; the card goes beside it, below it, or below it with a list of the sites
+function parkFit() { // the map reaches every edge; the card is docked beside it or below it, whichever fits the picture's shape better
   const P = $('parks'), W = P.clientWidth, H = P.clientHeight; if (!W) return;
-  P.classList.remove('pkside', 'pkbar', 'pktall'); const tall = W < 900 && H > W * 1.1; P.classList.add(tall ? 'pktall' : 'pkside');
-  const top = P.querySelector('header').offsetHeight, g = tall ? 0 : H < 520 ? 10 : 18, fit = (w, h) => { const q = Math.min(w, h * PARK_AR); return q > 0 ? q : 1; };
-  let sw = P.querySelector('aside').offsetWidth, aw = W - sw - g * 3, ah = H - top - g, w = fit(aw, ah), x, y = top;
-  if (tall) { w = Math.min(W, (H - top) * .52 * PARK_AR); x = (W - w) / 2; } else {
-    const bh = 132, w2 = W >= 760 ? fit(W - g * 2, H - top - bh - g * 2) : 0; // whichever way shows the map bigger
-    if (w2 > w) { P.classList.replace('pkside', 'pkbar'); w = w2; x = (W - w) / 2; y = top + Math.max(0, (H - top - bh - g * 2 - w / PARK_AR) / 2); } else { x = g + Math.max(0, (aw - w) / 2); y = top + Math.max(0, (ah - w / PARK_AR) / 2); }
+  const tall = W < 900 && H > W * 1.1; P.classList.remove('pkside', 'pkbar', 'pktall'); P.classList.add(tall ? 'pktall' : 'pkside');
+  const off = (w, h) => { const q = w / h / PARK_AR; return Math.max(q, 1 / q); }, v = $('pkScroll'), st = $('pkStage'); let x = 0, y = 0, w = W, h;
+  if (tall) { y = P.querySelector('header').offsetHeight; h = Math.min(W / PARK_AR, (H - y) * .52); } else {
+    w = W - P.querySelector('aside').offsetWidth; h = H; if (W >= 760 && H >= 560 && off(W, H - 132) < off(w, H)) { P.classList.replace('pkside', 'pkbar'); w = W; h = H - 132; }
   }
-  const h = w / PARK_AR, few = w < 760, v = $('pkScroll'); Object.assign(v.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); P.style.setProperty('--mb', y + h + 'px');
-  P.classList.toggle('pkfew', few); $('pkStage').style.setProperty('--k', few ? .8 : clamp(w / 1050, .74, 1.35));
+  const few = w < 760, ar = PARK_AR * clamp(w / h / PARK_AR, 1 / 1.13, 1.13), iw = Math.max(w, h * ar), ih = iw / ar; // a small stretch first, only then a trim where there are no sites: the bottom and the left
+  Object.assign(v.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); Object.assign(st.style, { width: iw + 'px', height: ih + 'px', left: (w - iw) * .6 + 'px', top: 0 }); P.style.setProperty('--mb', y + h + 'px');
+  P.classList.toggle('pkfew', few); st.style.setProperty('--k', few ? .8 : clamp(w / 1050, .74, 1.35));
 }
 function parkPick(k) {
   const p = PARKS.find((q) => q.k === k), b = parkBest(k); PK.sel = k;
