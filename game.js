@@ -3018,21 +3018,29 @@ function openParks() {
   showScreen('parks'); if (!PARKS.some((p) => p.k === PK.sel)) PK.sel = PARKS.some((p) => p.k === S.diff) ? S.diff : TRACKS[0];
   $('pkPins').innerHTML = PARKS.map((p) => { const b = parkBest(p.k), pin = '<svg class="pkm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C8.130 2 5 5.130 5 9c0 5.250 7 13 7 13s7-7.750 7-13c0-3.870-3.130-7-7-7zm0 9.500A2.500 2.500 0 1 1 12 6.500a2.500 2.500 0 0 1 0 5z"/></svg>';
     const card = `<span class="pkc"><i><svg viewBox="0 0 24 24" aria-hidden="true">${PARK_ICON[p.icon]}</svg></i><span><b>${DIFFS[p.k].name}</b><small>${b ? fmt(b.time) : (DIFFS[p.k].len / 1000).toFixed(1) + ' KM'}</small></span></span>`;
-    return `<button type="button" data-k="${p.k}" class="${p.r ? 'r' : 'l'}" style="left:${p.x}%;top:${p.y}%">${p.r ? pin + card : card + pin}</button>`; }).join('');
-  for (const e of $('pkPins').children) e.onclick = () => { if (PK.sel === e.dataset.k) parkGo(); else { audio.init(); audio.beep(760, .06); parkPick(e.dataset.k, true); } };
-  parkFit(); parkPick(PK.sel, false); $('pkSound').setAttribute('aria-pressed', audio.on);
+    return `<button type="button" data-k="${p.k}" class="${p.r ? 'r' : 'l'}" aria-label="${DIFFS[p.k].name}" style="left:${p.x}%;top:${p.y}%">${p.r ? pin + card : card + pin}</button>`; }).join('');
+  $('pkList').innerHTML = PARKS.map((p) => { const b = parkBest(p.k); return `<button type="button" data-k="${p.k}"><svg viewBox="0 0 24 24" aria-hidden="true">${PARK_ICON[p.icon]}</svg><b>${DIFFS[p.k].name}</b><small>${b ? fmt(b.time) : (DIFFS[p.k].len / 1000).toFixed(1) + ' KM'}</small></button>`; }).join('');
+  for (const e of [...$('pkPins').children, ...$('pkList').children]) e.onclick = () => { if (PK.sel === e.dataset.k) parkGo(); else { audio.init(); audio.beep(760, .06); parkPick(e.dataset.k); } };
+  parkFit(); parkPick(PK.sel); $('pkSound').setAttribute('aria-pressed', audio.on);
 }
-function parkFit() { // the picture always covers its place; on a small screen it is bigger than the screen and can be dragged
-  const v = $('pkScroll'); if (!v.clientWidth) return; const w = Math.max(v.clientWidth, v.clientHeight * PARK_AR, 700), st = $('pkStage');
-  st.style.width = w + 'px'; st.style.height = w / PARK_AR + 'px'; st.style.setProperty('--k', clamp(w / 1050, .8, 1.35));
+function parkFit() { // the whole map is always in view; the card goes beside it, below it, or below it with a list of the sites
+  const P = $('parks'), W = P.clientWidth, H = P.clientHeight; if (!W) return;
+  P.classList.remove('pkside', 'pkbar', 'pktall'); const tall = W < 900 && H > W * 1.1; P.classList.add(tall ? 'pktall' : 'pkside');
+  const top = P.querySelector('header').offsetHeight, g = tall ? 0 : H < 520 ? 10 : 18, fit = (w, h) => { const q = Math.min(w, h * PARK_AR); return q > 0 ? q : 1; };
+  let sw = P.querySelector('aside').offsetWidth, aw = W - sw - g * 3, ah = H - top - g, w = fit(aw, ah), x, y = top;
+  if (tall) { w = Math.min(W, (H - top) * .52 * PARK_AR); x = (W - w) / 2; } else {
+    const bh = 132, w2 = W >= 760 ? fit(W - g * 2, H - top - bh - g * 2) : 0; // whichever way shows the map bigger
+    if (w2 > w) { P.classList.replace('pkside', 'pkbar'); w = w2; x = (W - w) / 2; y = top + Math.max(0, (H - top - bh - g * 2 - w / PARK_AR) / 2); } else { x = g + Math.max(0, (aw - w) / 2); y = top + Math.max(0, (ah - w / PARK_AR) / 2); }
+  }
+  const h = w / PARK_AR, few = w < 760, v = $('pkScroll'); Object.assign(v.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); P.style.setProperty('--mb', y + h + 'px');
+  P.classList.toggle('pkfew', few); $('pkStage').style.setProperty('--k', few ? .8 : clamp(w / 1050, .74, 1.35));
 }
-function parkPick(k, smoothly) {
-  const p = PARKS.find((q) => q.k === k), b = parkBest(k), v = $('pkScroll'), st = $('pkStage'); PK.sel = k;
-  for (const e of $('pkPins').children) { const on = e.dataset.k === k; e.classList.toggle('on', on); e.setAttribute('aria-pressed', on); }
+function parkPick(k) {
+  const p = PARKS.find((q) => q.k === k), b = parkBest(k); PK.sel = k;
+  for (const e of [...$('pkPins').children, ...$('pkList').children]) { const on = e.dataset.k === k; e.classList.toggle('on', on); e.setAttribute('aria-pressed', on); }
   $('pkName').textContent = DIFFS[k].name; $('pkStars').textContent = '★'.repeat(p.stars) + '☆'.repeat(5 - p.stars); $('pkStars').setAttribute('aria-label', 'Difficulty ' + p.stars + ' of 5');
   $('pkLen').textContent = (DIFFS[k].len / 1000).toFixed(1) + ' KM'; $('pkTags').textContent = p.tags; $('pkPic').src = 'assets/map/' + k + '.webp';
   $('pkFoot').textContent = b ? 'YOUR BEST TODAY ' + fmt(b.time) : 'NO TIME HERE YET TODAY';
-  v.scrollTo({ left: st.offsetWidth * p.x / 100 - v.clientWidth * (p.r ? .3 : .7), top: st.offsetHeight * p.y / 100 - v.clientHeight * .5, behavior: smoothly && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' });
 }
 function parkWhoosh() {
   const c = audio.ctx; if (!c || !audio.on) return; const n = c.createBuffer(1, c.sampleRate * 1.6, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -3042,22 +3050,23 @@ function parkWhoosh() {
 async function parkGo() {
   if (PK.busy) return; PK.busy = true; audio.init(); parkWhoosh();
   const p = PARKS.find((q) => q.k === PK.sel), r = $('pkStage').getBoundingClientRect(), z = $('pkZoom'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, white = $('pkWhite'), T = calm ? 350 : 1150;
-  $('parks').classList.add('go'); z.classList.remove('hidden'); white.classList.remove('hidden'); white.style.opacity = 0;
+  $('parks').classList.add('pkdive'); z.classList.remove('hidden'); white.classList.remove('hidden'); white.style.opacity = 0;
   const box = $('pkScroll').getBoundingClientRect(), px = clamp(r.left + r.width * p.x / 100, box.left, box.right), py = clamp(r.top + r.height * p.y / 100, box.top, box.bottom);
   white.style.background = `radial-gradient(circle at ${px}px ${py}px,#fff 0,#eef5ff 45%,#dbe9fb 100%)`;
   if (!calm) { // several copies, each a little ahead of the other, make the pull look blurred outward from the pin
-    z.innerHTML = '<img src="assets/map/park_map.webp" alt="" decoding="sync">'.repeat(4);
+    z.innerHTML = '<img src="assets/map/park_map.webp?v=2" alt="" decoding="sync">'.repeat(4);
     [...z.children].forEach((e, i) => { Object.assign(e.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transformOrigin: `${px - r.left}px ${py - r.top}px`, opacity: [1, .5, .34, .25][i] });
       e.animate([{ transform: 'scale(1) rotate(0)' }, { transform: `scale(${1.5 + i * .09}) rotate(${1.5 + i * .4}deg)`, offset: .45 }, { transform: `scale(${11 + i * 2.6}) rotate(${13 + i * 2}deg)` }], { duration: T, easing: 'cubic-bezier(.55,.02,.9,.5)', fill: 'forwards' }); });
   }
   const a = white.animate([{ opacity: 0 }, { opacity: 0, offset: calm ? 0 : .5 }, { opacity: 1 }], { duration: T, fill: 'forwards' });
   await Promise.race([a.finished.catch(() => {}), new Promise((ok) => setTimeout(ok, T + 400))]); white.style.opacity = 1; a.cancel();
-  await new Promise((ok) => setTimeout(ok, 40)); // let the white reach the screen: building the site takes a moment
+  z.innerHTML = ''; z.style.background = '#eef5ff'; // two drawn frames, so the white is really on the screen before the site is built (that takes a moment)
+  await Promise.race([new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 20)))), new Promise((ok) => setTimeout(ok, 600))]);
   try {
     S.diff = PK.sel; startCourse(false); // straight in: no preview, a fall from the sky down to the rider
     resetRun(); $('hud').classList.remove('hidden', 'lifting'); $('liftHint').classList.add('hidden'); SK.root.visible = true; camDir = S.th; S.camSnap = true; S.mode = 'countdown'; S.countT = calm ? 3.2 : 4.6; $('count').textContent = '';
     PK.dive = calm ? 9 : 0; PK.frames = 0;
-  } finally { z.classList.add('hidden'); z.innerHTML = ''; $('parks').classList.remove('go'); PK.busy = false; setTimeout(parkClear, 2500); }
+  } finally { z.classList.add('hidden'); z.style.background = ''; $('parks').classList.remove('pkdive'); PK.busy = false; setTimeout(parkClear, 2500); }
 }
 function parkClear() { const w = $('pkWhite'); if (w.classList.contains('hidden') || w.dataset.off) return; w.dataset.off = 1; w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'ease-out' }).onfinish = () => { w.classList.add('hidden'); delete w.dataset.off; }; w.style.opacity = 0; }
 const _pkP = new THREE.Vector3(), _pkQ = new THREE.Quaternion(), _pkA = new THREE.Vector3(), _pkO = new THREE.Object3D();
@@ -3069,7 +3078,7 @@ function parkView(dt) { // draws the picture; while falling into a site the came
   camera.position.lerpVectors(_pkA, _pkP, e); _pkO.position.copy(camera.position); const at = _pkA.set(S.x, S.y, S.z), up = camera.up; camera.up = up; camera.lookAt(at); camera.quaternion.slerp(_pkQ, smooth(.35, 1, u));
   renderer.render(scene, camera); camera.position.copy(_pkP); camera.quaternion.copy(_pkQ);
 }
-addEventListener('resize', () => { if (!$('parks').classList.contains('hidden') && !PK.busy) { parkFit(); parkPick(PK.sel, false); } });
+addEventListener('resize', () => { if (!$('parks').classList.contains('hidden') && !PK.busy) { parkFit(); parkPick(PK.sel); } });
 $('pkGo').onclick = parkGo; $('pkBack').onclick = () => { if (!PK.busy) openModes(); }; $('resMap').onclick = openParks;
 $('pkSound').onclick = () => { audio.init(); audio.toggle(); $('pkSound').setAttribute('aria-pressed', audio.on); };
 // ---- shop screen

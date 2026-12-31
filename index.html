@@ -472,9 +472,9 @@
   @media(max-width:519px) and (max-height:720px) and (max-aspect-ratio:1/1){.lkinfo .sa{display:none}.lkinfo{top:58px}.lkinfo .tags{margin-bottom:7px}#shop .lkinfo h2{font-size:23px;line-height:23px;margin-bottom:5px}.lkinfo .attr{gap:4px 8px}}
   /* ---------- the winter park map ---------- */
   #parks{position:fixed;inset:0;z-index:6;background:#061326;color:#fff;font-family:Inter,Rubik,system-ui,sans-serif;direction:ltr;overflow:hidden}#parks button{font-family:inherit;color:inherit;cursor:pointer}
-  #pkScroll{position:absolute;inset:0;overflow:auto;scrollbar-width:none;overscroll-behavior:none;touch-action:pan-x pan-y}#pkScroll::-webkit-scrollbar{display:none}
-  #pkStage{position:relative}#pkStage>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-  #parks header{position:absolute;inset:0 0 auto;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:14px;padding:max(16px,env(safe-area-inset-top)) max(26px,env(safe-area-inset-right)) 46px max(26px,env(safe-area-inset-left));background:linear-gradient(180deg,rgba(10,22,42,.8),rgba(10,22,42,.3) 62%,transparent);pointer-events:none}#parks header button{pointer-events:auto}
+  #pkBg{position:absolute;inset:-60px;width:calc(100% + 120px);height:calc(100% + 120px);object-fit:cover;filter:blur(26px) brightness(.42) saturate(.9);pointer-events:none}#pkScroll{position:absolute;border-radius:16px;box-shadow:0 0 0 1.5px rgba(255,255,255,.3),0 22px 50px rgba(2,8,20,.6)}
+  #pkStage{position:absolute;inset:0}#pkStage>img{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none}
+  #parks header{position:absolute;inset:0 0 auto;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:14px;padding:max(16px,env(safe-area-inset-top)) max(26px,env(safe-area-inset-right)) 14px max(26px,env(safe-area-inset-left));pointer-events:none}#parks header button{pointer-events:auto}
   .pill2{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:rgba(11,25,48,.86);border:1px solid rgba(255,255,255,.24);box-shadow:0 8px 20px rgba(4,10,22,.35);font-size:13px;font-weight:700;letter-spacing:.06em;justify-self:start}button.pill2:hover{border-color:#7dd3fc}.pill2 svg{width:17px;height:17px;color:#7dd3fc;flex:none}
   #parks h2{display:flex;align-items:center;gap:12px;font:italic 800 38px/42px "Barlow Condensed",Anton,sans-serif;letter-spacing:.06em;text-shadow:0 3px 10px rgba(4,16,36,.65);white-space:nowrap}#parks h2 svg{width:56px;height:20px;opacity:.75}
   .pkr{justify-self:end;display:flex;gap:10px}.mode2{padding:0 16px 0 8px}.mode2 i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(226,232,240,.15);border:1px solid rgba(125,211,252,.4)}.mode2 small{display:block;font-size:10px;line-height:12px;letter-spacing:.1em;color:#7dd3fc}.mode2 b{display:block;font-size:13px;line-height:15px;font-weight:800}
@@ -488,12 +488,18 @@
   #parks .th{height:122px;border-radius:12px;overflow:hidden;border:1px solid rgba(125,211,252,.3);background:#16304f}#pkPic{display:block;width:100%;height:100%;object-fit:cover}#pkTags{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.04em;color:#c5e7fb}#pkFoot{font-size:12px;line-height:16px;font-weight:500;text-align:center;color:#cbd5e1;font-variant-numeric:tabular-nums}
   #parks #pkGo{display:flex;gap:8px;padding:0;border:0;background:none;font:800 21px/1 "Barlow Condensed",Anton,sans-serif;letter-spacing:.05em}#pkGo span,#pkGo i{display:grid;place-items:center;height:48px;border-radius:12px;background:linear-gradient(180deg,#1d68e8,#144eb8);border:1px solid rgba(191,219,254,.45)}#pkGo span{flex:1}#pkGo i{width:48px}#pkGo svg{width:21px;height:21px}#pkGo:hover{filter:brightness(1.1)}#pkGo:active{transform:scale(.98)}
   #parks button:focus-visible{outline:3px solid #ffd45e;outline-offset:2px;border-radius:12px}
-  #parks header,#parks aside,#pkPins{transition:opacity .22s}#parks.go header,#parks.go aside,#parks.go #pkPins{opacity:0;pointer-events:none}
+  #parks header,#parks aside,#pkPins{transition:opacity .22s}#parks.pkdive header,#parks.pkdive aside,#parks.pkdive #pkPins{opacity:0;pointer-events:none}
   #pkZoom,#pkWhite{position:fixed;inset:0;overflow:hidden;z-index:40}#pkWhite{z-index:41;pointer-events:none}#pkZoom img{position:absolute;max-width:none;will-change:transform}
   @media(max-width:1020px){.mode2{display:none}#parks h2 svg{display:none}#parks h2{font-size:30px;line-height:44px}}
-  @media(max-width:899px) and (max-aspect-ratio:1/1){#parks{display:flex;flex-direction:column}#parks.hidden{display:none}#pkScroll{position:relative;inset:auto;flex:1;min-height:0}#parks aside{position:relative;right:auto;bottom:auto;width:auto;border-radius:18px 18px 0 0;border-width:1.5px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));gap:10px;margin-top:-14px}
-    #parks header{order:-1;position:relative;inset:auto;padding:max(10px,env(safe-area-inset-top)) 12px 10px;gap:8px;background:#0a1628;box-shadow:0 6px 18px rgba(4,10,22,.5)}#pkBack span{position:absolute;opacity:0}#pkBack{width:44px;padding:0;justify-content:center}#parks h2{font-size:clamp(19px,6vw,30px);letter-spacing:.03em}#parks .th{height:clamp(84px,15vh,190px)}}
-  @media(max-height:520px) and (min-aspect-ratio:1/1){#parks aside{width:290px;gap:7px;padding:11px;bottom:10px}#parks .th{display:none}#parks h3{font-size:25px;line-height:26px}#parks header{padding-top:8px}#parks h2{font-size:25px}#pkGo span,#pkGo i{height:44px}}
+  #pkList{display:none}#parks.pkside aside{right:18px;top:50%;bottom:auto;transform:translateY(-50%);margin-top:28px;width:min(344px,34vw)}@media(min-width:1600px){#parks.pkside aside{width:420px}#parks.pkside .th{height:160px}}@media(min-width:600px){#parks.pktall #pkList{grid-template-columns:1fr 1fr 1fr 1fr}}
+  #parks.pkbar aside{left:18px;right:18px;bottom:18px;width:auto;height:132px;display:grid;grid-template-columns:190px 1fr 250px;grid-template-rows:auto 1fr;column-gap:18px;row-gap:4px;align-items:start;padding:12px 16px}#parks.pkbar .th{grid-area:1/1/3/2;height:105px}#parks.pkbar .t{grid-area:1/2;padding-top:4px}#parks.pkbar #pkTags{grid-area:2/2}#parks.pkbar #pkGo{grid-area:1/3;margin-top:4px}#parks.pkbar #pkFoot{grid-area:2/3;padding-top:6px}
+  #parks.pkfew .pkc{display:none}#parks.pkfew #pkPins button{width:44px;height:44px;padding:0;justify-content:center;transform:translate(-50%,-50%);margin:0}#parks.pkfew #pkPins .pkm{width:26px;height:26px}#parks.pkfew #pkPins .on{z-index:2}#parks.pkfew #pkPins .on .pkm{color:#fff;filter:drop-shadow(0 0 3px #1d4ed8) drop-shadow(0 0 5px #1d4ed8)}
+  #parks.pkfew #pkPins .on .pkc{display:flex;position:absolute;top:50%;transform:translateY(-50%);pointer-events:none}#parks.pkfew .r .pkc{left:42px}#parks.pkfew .l .pkc{right:42px}
+  #parks.pktall header{padding:max(9px,env(safe-area-inset-top)) 12px 9px;gap:8px;background:#0a1628}#parks.pktall #pkBack span{position:absolute;opacity:0}#parks.pktall #pkBack{width:44px;padding:0;justify-content:center}#parks.pktall h2{font-size:clamp(19px,6vw,30px);letter-spacing:.03em}#parks.pktall #pkScroll,#parks.pktall #pkStage>img{border-radius:0}
+  #parks.pktall aside{left:0;right:0;top:var(--mb);bottom:0;width:auto;border-radius:0;border-width:1.5px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));gap:9px;overflow:auto}#parks.pktall aside>*{flex:none}#parks.pktall .th{flex:1 1 70px;min-height:0;max-height:260px;height:auto}#parks.pktall #pkTags{display:none}
+  #parks.pktall #pkList{display:grid;grid-template-columns:1fr 1fr;gap:6px}#pkList button{display:flex;align-items:center;gap:7px;min-width:0;min-height:44px;padding:0 9px;border-radius:10px;border:1px solid rgba(125,211,252,.28);background:rgba(56,189,248,.1);text-align:left}#pkList svg{width:16px;flex:none;color:#bae6fd}#pkList b{flex:1;min-width:0;font:800 14px/15px "Barlow Condensed",Anton,sans-serif;letter-spacing:.02em;text-transform:uppercase}#pkList small{font-size:11px;font-weight:600;color:#bfe3f8;white-space:nowrap;font-variant-numeric:tabular-nums}#pkList .on{background:linear-gradient(135deg,#1d4ed8,#0f2d5e);border-color:#fff}
+  @media(max-height:700px){#parks.pktall .th,#parks.pktall #pkFoot{display:none}}
+  @media(max-height:520px) and (min-aspect-ratio:1/1){#parks.pkside aside{width:272px;gap:7px;padding:11px;right:max(10px,env(safe-area-inset-right));margin-top:24px}#parks .th{display:none}#parks h3{font-size:25px;line-height:26px}#parks header{padding-top:6px;padding-bottom:6px}#parks h2{font-size:25px}#pkGo span,#pkGo i{height:44px}}
   @media(prefers-reduced-motion:reduce){.pkm,.pkc{transition:none}}
 </style>
 <script type="importmap">
@@ -625,7 +631,8 @@
 </div>
 
 <div id="parks" class="hidden" role="dialog" aria-label="Select winter park">
-  <div id="pkScroll"><div id="pkStage"><img src="assets/map/park_map.webp" alt="" draggable="false" loading="lazy"><div id="pkPins"></div></div></div>
+  <img id="pkBg" src="assets/map/park_map.webp?v=2" alt="" loading="lazy">
+  <div id="pkScroll"><div id="pkStage"><img src="assets/map/park_map.webp?v=2" alt="" draggable="false" loading="lazy"><div id="pkPins"></div></div></div>
   <header>
     <button type="button" id="pkBack" class="pill2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg><span>BACK<span class="big"> TO BASE</span></span></button>
     <h2><svg viewBox="0 0 56 20" fill="none" aria-hidden="true"><path d="M0 10H38L48 2H56M38 10L48 18H56" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SELECT WINTER PARK</span><svg viewBox="0 0 56 20" fill="none" aria-hidden="true"><path d="M56 10H18L8 2H0M18 10L8 18H0" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></h2>
@@ -636,6 +643,7 @@
     <div class="t"><div><small>SELECTED:</small><h3 id="pkName"></h3></div><div class="s"><span id="pkStars" role="img"></span><span id="pkLen"></span></div></div>
     <div class="th"><img id="pkPic" alt=""></div>
     <p id="pkTags"></p>
+    <div id="pkList"></div>
     <button type="button" id="pkGo"><span>LAUNCH RACE</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></i></button>
     <p id="pkFoot"></p>
   </aside>
@@ -741,6 +749,6 @@
   <div class="tpad" id="tg">GAS</div>
 </div>
 <div id="fade"></div>
-<script type="module" src="game.js?v=109"></script>
+<script type="module" src="game.js?v=110"></script>
 </body>
 </html>
