@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>SkiRun — daily snowboard run</title>
-<meta name="claude:search" content="A 3D downhill snowboarding game in the browser with one new course every day. Ride the chairlift up, then race the clock down a short fenced slope on a snowboard, drifting for points and dodging rocks. Daily-stage arcade time trial in the spirit of rally racing games, with sector splits, a ghost of your best run, a leaderboard and hidden secrets.">
+<meta name="claude:search" content="A 3D downhill snowboarding game in the browser with one new course every day. Ride the chairlift up, then race the clock down a short fenced slope on a snowboard, drifting for points. Daily-stage arcade time trial in the spirit of rally racing games, with sector splits, a ghost of your best run and a leaderboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Rubik:wght@500;700;900&family=Space+Mono:wght@700&family=Barlow+Condensed:wght@800&family=Inter:wght@500;600;700;800&family=Archivo:ital,wght@0,800;1,800;1,900&family=Recursive:wght@500;700&family=Spline+Sans+Mono:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -552,7 +552,7 @@
     <div class="stats">
       <div class="stat hot"><b class="ant" id="stStreak">0</b><span>Day streak</span></div>
       <div class="stat"><b class="ant" id="stRuns">0</b><span>Runs today</span></div>
-      <div class="stat"><b class="ant" id="stEggs">0/3</b><span>Secrets found</span></div>
+      <div class="stat"><b class="ant" id="stEggs">0</b><span>Best drift</span></div>
     </div>
     <div class="tracks hidden" id="trackPick"></div>
     <button class="play" id="playBtn"><canvas id="playSnow" aria-hidden="true"></canvas><span>PLAY NOW</span><svg viewBox="0 0 24 24"><path d="M8 3l10 9-10 9" fill="none" stroke="#fff" stroke-width="3.5"/></svg></button>
@@ -699,6 +699,6 @@
   <div class="tpad" id="tg">GAS</div>
 </div>
 <div id="fade"></div>
-<script type="module" src="game.js?v=106"></script>
+<script type="module" src="game.js?v=107"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const $ = (id) => document.getElementById(id);
 window.__gameStarted = true; // three.js arrived; the page's watchdog checks this
@@ -221,21 +221,6 @@ async function loadChair() {
     playerChair.children[0].geometry = CHAIR.seat; playerChair.children[1].geometry = CHAIR.metal;
   } catch (e) { console.warn('chair', e); }
 }
-// ---------------------------------------------------------------- holiday kit (Kenney, CC0): festive props around the track
-const XMAS = {};
-async function loadHoliday() {
-  try {
-    const j = await getJSON('assets/kenney/holiday.json'), loader = new GLTFLoader();
-    await Promise.all(Object.entries(j.files).map(async ([name, b64]) => {
-      const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer;
-      const gltf = await loader.parseAsync(bin, 'assets/kenney/');
-      gltf.scene.updateMatrixWorld(true);
-      const parts = [], box = new THREE.Box3().setFromObject(gltf.scene);
-      gltf.scene.traverse((o) => { if (o.isMesh) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); const m = o.material; m.roughness = 0.8; m.metalness = 0; parts.push({ geo: g, mat: m }); } });
-      XMAS[name] = { parts, box };
-    }));
-  } catch (e) { console.warn('holiday', e); }
-}
 async function loadSfx() {
   for (const n of ['carve', 'drift', 'beep', 'fall', 'crowd']) { try { audio.raw[n] = await getBytes('assets/sfx/' + n + '.mp3'); } catch (e) { console.warn('sfx', n, e); } }
   for (const n of ['menu', 'race', 'air']) { try { audio.raw[n] = await getBytes('assets/music/' + n + '.mp3'); } catch (e) { console.warn('music', n, e); } }
@@ -438,10 +423,66 @@ async function loadBoots() {
     G.setIndex(keep);
   } catch (e) { console.warn('boots', e); }
 }
+// ---------------------------------------------------------------- real-looking nature: firs made of photographed branches, stone with snow on top
+const _u8 = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0)).buffer;
+const NOISE = `
+float nh(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(nh(i),nh(i+vec3(1,0,0)),f.x),mix(nh(i+vec3(0,1,0)),nh(i+vec3(1,1,0)),f.x),f.y),mix(mix(nh(i+vec3(0,0,1)),nh(i+vec3(1,0,1)),f.x),mix(nh(i+vec3(0,1,1)),nh(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fb(vec3 p){ return vn(p)*.5+vn(p*2.03+7.)*.27+vn(p*4.1+3.)*.15+vn(p*8.3+5.)*.08; }
+`;
+const oneSide = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;', 'float faceDirection = 1.0;')); };
+async function loadFirs() {
+  const tex = async (f) => { const t = await new THREE.TextureLoader().loadAsync(URL.createObjectURL(new Blob([await getBytes(f)], { type: 'image/webp' }))); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 2 : 6; return t; };
+  const [j, near, far] = await Promise.all([getJSON('assets/fir/firs.json'), tex('assets/fir/fir.webp'), tex('assets/fir/fir_far.webp')]);
+  const leaf = (map, w, h) => {
+    const m = new THREE.MeshStandardMaterial({ map, alphaTest: .42, side: THREE.DoubleSide, roughness: .95, metalness: 0, envMapIntensity: .7 });
+    m.onBeforeCompile = (sh) => { oneSide(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { vec2 q = vMapUv * vec2(${w}., ${h}.), a = dFdx(q), b = dFdy(q); diffuseColor.a *= 1. + max(0., .5 * log2(max(dot(a, a), dot(b, b)))) * .3; } // far away the small needles stay full`); };
+    return m;
+  };
+  const mat = leaf(near, 1024, 1024), farMat = leaf(far, 1536, 640);
+  j.trees.forEach((lods, t) => {
+    const gs = lods.map((d) => {
+      const g = new THREE.BufferGeometry(), p = new Int16Array(_u8(d.p)), P = new Float32Array(p.length); for (let i = 0; i < p.length; i++) P[i] = p[i] / 32767 * j.scale;
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(new Int8Array(_u8(d.n)), (v) => v / 127), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(_u8(d.u)), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(_u8(d.i)), 1)); return g;
+    });
+    const f = new THREE.BufferGeometry(), P = [], U = [], I = [], w = 3.24;
+    for (let k = 0; k < 2; k++) { const c = Math.cos(k * Math.PI / 2) * w, s = Math.sin(k * Math.PI / 2) * w, b = k * 4; P.push(-c, -.3, -s, c, -.3, s, c, 10.5, s, -c, 10.5, -s); U.push(t / 4, 0, (t + 1) / 4, 0, (t + 1) / 4, 1, t / 4, 1); I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    f.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); f.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); f.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? .92 : i % 3 === 0 ? .2 : .3), 3)); f.setIndex(I);
+    NAT['Fir_' + (t + 1)] = { parts: [{ geo: gs[0], mat, lods: [gs[0], gs[1], f], mats: [mat, mat, farMat] }], box: new THREE.Box3(new THREE.Vector3(-w, 0, -w), new THREE.Vector3(w, 10.1, w)) };
+  });
+}
+function makeRocks() {
+  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .96, metalness: 0 });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; varying vec3 vW;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vO = position; vW = normal;
+      #ifdef USE_INSTANCING
+        vW = mat3(instanceMatrix) * vW;
+      #endif`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; varying vec3 vW;' + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
+      float rk = fb(vO * 5.), crack = smoothstep(.0, .07, abs(vn(vO * vec3(3., 7., 3.) + rk * 2.) - .5));
+      vec3 stone = mix(vec3(.10, .105, .115), vec3(.34, .335, .33), rk) * (.55 + .45 * crack);
+      float sn = smoothstep(.42, .62, normalize(vW).y + (fb(vO * 4. + 9.) - .5) * .7);
+      diffuseColor.rgb = mix(stone, vec3(.88, .92, .98), sn);`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 dx = dFdx(vViewPosition), dy = dFdy(vViewPosition); float hh = (rk + crack * .25) * (1. - sn) * .16; vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2) * -1.); }`);
+  };
+  for (let k = 1; k <= 7; k++) {
+    const r = mulberry(k * 77), cuts = Array.from({ length: 11 }, () => { const a = r() * 6.283, y = r() * 1.7 - .7, s = Math.sqrt(Math.max(0, 1 - y * y)); return [Math.cos(a) * s, y, Math.sin(a) * s, .62 + r() * .3]; }), sx = .8 + r() * .5, sy = .55 + r() * .4, ph = r() * 9;
+    const lods = [PHONE ? 4 : 7, 3, 1].map((d) => {
+      const g0 = new THREE.IcosahedronGeometry(1, d), p = g0.attributes.position;
+      for (let i = 0; i < p.count; i++) { // a ball with flat faces cut off, like broken stone, and a little roughness
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i); let R = 1.05; for (const c of cuts) { const q = x * c[0] + y * c[1] + z * c[2]; if (q > .05) R = Math.min(R, c[3] / q); }
+        R *= 1 + .035 * (Math.sin(x * 9 + ph) * Math.sin(y * 11 + ph * 2) + Math.sin(z * 13 + x * 5)); p.setXYZ(i, x * R * sx, y * R * sy, z * R);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', p); const m = mergeVertices(g, 1e-3); m.computeVertexNormals(); return m;
+    });
+    lods[0].computeBoundingBox(); NAT['Rock_Snow_' + k] = { parts: [{ geo: lods[0], mat, lods }], box: lods[0].boundingBox.clone() };
+  }
+}
 async function loadAssets() {
-  const names = ['PineTree_Snow_1', 'PineTree_Snow_2', 'PineTree_Snow_4', 'CommonTree_Snow_3', 'Willow_Dead_Snow_2',
-    'Rock_Snow_1', 'Rock_Snow_2', 'Rock_Snow_3', 'Rock_Snow_4', 'Rock_Snow_5', 'Rock_Snow_6', 'Rock_Snow_7', 'TreeStump_Snow', 'WoodLog_Snow', 'Bush_Snow_1', 'PalmTree_1', 'Cactus_1'];
-  await Promise.all(names.map(async (n) => { try { NAT[n] = await loadNature(n); } catch (e) { console.warn('asset', n, e); } }));
+  makeRocks();
+  try { await loadFirs(); } catch (e) { console.warn('firs', e); }
 }
 
 // ---------------------------------------------------------------- skier character
@@ -1119,7 +1160,7 @@ function addObstacle(x, z, r, kind, data) {
 const _pp = new THREE.Vector3();
 // trees and rocks: full models close by, lighter ones further off (the difference is under a pixel or two), nothing behind the camera except what can throw a shadow
 const CHUNKS = [], LOD = { x: 1e9, z: 1e9, a: 9 };
-const LOD_NEAR = 42, LOD_MID = 105;
+const LOD_NEAR = PHONE ? 26 : 42, LOD_MID = PHONE ? 70 : 105;
 // the same model with its corners pulled onto a grid: triangles that shrink to nothing are dropped
 function lighter(geo, cells) {
   const key = '_l' + cells; if (geo.userData[key]) return geo.userData[key];
@@ -1140,8 +1181,8 @@ function lighter(geo, cells) {
 function instanceSet(asset, transforms, shadow = true) {
   if (!asset || !transforms.length) return;
   const n = transforms.length, set = { n, m: new Float32Array(n * 16), parts: [] }; transforms.forEach((m, i) => m.toArray(set.m, i * 16));
-  for (const p of asset.parts) set.parts.push([p.geo, lighter(p.geo, 36), lighter(p.geo, 20)].map((g, k) => {
-    const im = new THREE.InstancedMesh(g, p.mat, n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.castShadow = shadow && !k; im.receiveShadow = k < 2; im.userData.shared = true; world.add(im); return im;
+  for (const p of asset.parts) set.parts.push((p.lods || [p.geo, lighter(p.geo, 36), lighter(p.geo, 20)]).map((g, k) => {
+    const im = new THREE.InstancedMesh(g, p.mats ? p.mats[k] : p.mat, n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.castShadow = shadow && !k; im.receiveShadow = k < 2; im.userData.shared = true; world.add(im); return im;
   }));
   CHUNKS.push(set); LOD.x = 1e9;
 }
@@ -1166,7 +1207,7 @@ function cullChunks(x, z) {
 function populate() {
   const { H, D, W, FW, N, K, rnd, bbox } = C;
   const trees = {}, rocks = {};
-  const treeNames = ['PineTree_Snow_1', 'PineTree_Snow_2', 'PineTree_Snow_4', 'PineTree_Snow_1', 'PineTree_Snow_2', 'PineTree_Snow_4', 'CommonTree_Snow_3', 'Willow_Dead_Snow_2'].filter((n) => NAT[n]);
+  const treeNames = ['Fir_1', 'Fir_2', 'Fir_3', 'Fir_4', 'Fir_2'].filter((n) => NAT[n]);
   const rockNames = ['Rock_Snow_1', 'Rock_Snow_2', 'Rock_Snow_3', 'Rock_Snow_4', 'Rock_Snow_5', 'Rock_Snow_6', 'Rock_Snow_7'].filter((n) => NAT[n]);
   const push = (bag, name, m) => { (bag[name] ||= []).push(m); };
   const m4 = (x, y, z, s, ry) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(Y, ry), new THREE.Vector3(s, s, s));
@@ -1190,7 +1231,7 @@ function populate() {
     const inside = corner ? -Math.sign(k) : (rnd() < .5 ? -1 : 1);
     const side = rnd() < 0.65 ? inside : -inside;
     const u = side * (W / 2 - 0.5 - rnd() * 1.0), p = trackPt(i + (rnd() * 6 | 0), u);
-    const name = rnd() < 0.12 && NAT.TreeStump_Snow ? 'TreeStump_Snow' : rockNames[rnd() * rockNames.length | 0], a = NAT[name];
+    const name = rockNames[rnd() * rockNames.length | 0], a = NAT[name];
     const w = Math.max(a.box.max.x - a.box.min.x, a.box.max.z - a.box.min.z), target = 0.7 + rnd() * 0.7;
     push(rocks, name, m4(p.x, H(p.x, p.z) - 0.15, p.z, target / w, rnd() * 6.28));
     addObstacle(p.x, p.z, target * 0.42, 'rock');
@@ -1199,7 +1240,7 @@ function populate() {
   for (let n = 0; n < 220; n++) {
     const x = bbox[0] + rnd() * (bbox[2] - bbox[0]), z = bbox[1] + rnd() * (bbox[3] - bbox[1]), d = D(x, z);
     if (d < FW + 2 || d > 70 || keepClear(x, z)) continue;
-    const name = rnd() < .2 ? (rnd() < .5 ? 'WoodLog_Snow' : 'Bush_Snow_1') : rockNames[rnd() * rockNames.length | 0], a = NAT[name]; if (!a) continue;
+    const name = rockNames[rnd() * rockNames.length | 0], a = NAT[name]; if (!a) continue;
     const w = Math.max(a.box.max.x - a.box.min.x, a.box.max.z - a.box.min.z), t = 1 + rnd() * 3;
     push(rocks, name, m4(x, H(x, z) - 0.2, z, t / w, rnd() * 6.28));
   }
@@ -1351,72 +1392,13 @@ function updateLift(dt) {
   for (const p of LIFT.parts) p.instanceMatrix.needsUpdate = true;
 }
 
-function yeti() {
-  const g = new THREE.Group(), fur = new THREE.MeshStandardMaterial({ color: '#f2f5fa', roughness: 1, flatShading: true });
-  const body = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 1), fur); body.scale.set(1, 1.35, 0.85); body.position.y = 1.6;
-  const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 1), fur); head.position.y = 3.1;
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.35, 12), new THREE.MeshStandardMaterial({ color: '#5d6f8a' })); face.position.set(0, 3.05, 0.55);
-  const eyeM = new THREE.MeshBasicMaterial({ color: '#111' });
-  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), eyeM); e.position.set(s * 0.13, 3.15, 0.6); g.add(e); const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 1.2, 3, 6), fur); arm.position.set(s * 1.1, 2.1, 0); arm.rotation.z = s * (s > 0 ? 2.4 : 0.4); g.add(arm); if (s > 0) g.userData.wave = arm; }
-  g.add(body, head, face); g.traverse((o) => o.castShadow = true); return g;
-}
-
 function eggSpot(i, u) { // a spot behind the barrier that is not near another part of the loop
   for (let k = 0; k < 40; k++) { const p = trackPt(i + k * 7, u); if (C.D(p.x, p.z) > Math.abs(u) - 1 && liftDist(p.x, p.z) > 12) return p; }
   return trackPt(i, u);
 }
-function buildXmas() {
-  const { H, FW, N, K, rnd } = C, bags = {};
-  const add = (name, x, z, h, ry) => { const a = XMAS[name]; if (!a) return; const s = h / Math.max(0.01, a.box.max.y - a.box.min.y); (bags[name] ||= []).push(new THREE.Matrix4().compose(new THREE.Vector3(x, H(x, z) - a.box.min.y * s, z), new THREE.Quaternion().setFromAxisAngle(Y, ry), new THREE.Vector3(s, s, s))); };
-  const yaw0 = Math.atan2(C.TX[0], C.TZ[0]);
-  const clear = (x, z) => liftDist(x, z) > 7 && C.D(x, z) > FW + 1.5;
-  // start / finish: two big decorated trees, a pile of presents, a reindeer with its sled, lanterns
-  for (const side of [-1, 1]) {
-    const t = trackPt(-4, side * (FW + 3.2)); if (clear(t.x, t.z)) add('tree-decorated-snow', t.x, t.z, 7.5, rnd() * 6);
-    for (let k = 0; k < 7; k++) { const p = trackPt(-8 + rnd() * 10, side * (FW + 1.8 + rnd() * 2.6)); if (clear(p.x, p.z)) add(['present-a-cube', 'present-b-round', 'present-a-rectangle', 'present-b-cube'][k % 4], p.x, p.z, 0.5 + rnd() * 0.5, rnd() * 6); }
-    for (const d of [-26, 14, 30]) { const p = trackPt(d, side * (FW + 1.4)); if (clear(p.x, p.z)) add('lantern', p.x, p.z, 1.8, yaw0); }
-  }
-  { const p = trackPt(18, -(FW + 6)); if (clear(p.x, p.z)) { add('reindeer', p.x, p.z, 1.8, yaw0 + 1.2); const q = trackPt(18, -(FW + 9)); add('sled', q.x, q.z, 0.9, yaw0 + 1.2); } }
-  { const p = trackPt(-20, FW + 5); if (clear(p.x, p.z)) add('nutcracker', p.x, p.z, 2.2, yaw0 + Math.PI / 2); }
-  { const p = trackPt(-12, -(FW + 4)); if (clear(p.x, p.z)) add('bench', p.x, p.z, 0.9, yaw0 + Math.PI / 2); }
-  // candy canes mark the outside of every corner; decorated trees and lanterns along the straights
-  let lastCane = -99, lastLamp = -99;
-  for (let i = 20; i < N - 10; i++) {
-    const k = K[i];
-    if (Math.abs(k) > 1 / 26 && i - lastCane > 9) { const p = trackPt(i, Math.sign(k) * (FW + 1.1)); if (clear(p.x, p.z)) { add(i % 2 ? 'candy-cane-red' : 'candy-cane-green', p.x, p.z, 1.6, rnd() * 6); lastCane = i; } }
-    else if (Math.abs(k) < 1 / 80 && i - lastLamp > 45) { const side = (i / 45 | 0) % 2 ? 1 : -1, p = trackPt(i, side * (FW + 1.4)); if (clear(p.x, p.z)) { add('lantern', p.x, p.z, 1.8, Math.atan2(C.TX[i], C.TZ[i])); lastLamp = i; } }
-  }
-  for (let n = 0; n < 26; n++) { const p = trackPt(rnd() * N, (rnd() < .5 ? -1 : 1) * (FW + 4 + rnd() * 10)); if (clear(p.x, p.z)) add(rnd() < .3 ? 'tree-decorated-snow' : rnd() < .5 ? 'tree-snow-a' : 'tree-snow-b', p.x, p.z, 4 + rnd() * 3, rnd() * 6); }
-  for (let n = 0; n < 30; n++) { const p = trackPt(rnd() * N, (rnd() < .5 ? -1 : 1) * (FW + 1.6 + rnd() * 3)); if (clear(p.x, p.z)) add('snow-pile', p.x, p.z, 0.5 + rnd() * 0.6, rnd() * 6); }
-  // a big snowflake spins over the start arch
-  if (XMAS['snowflake-a']) {
-    const g = new THREE.Group(); for (const p of XMAS['snowflake-a'].parts) g.add(new THREE.Mesh(p.geo, p.mat));
-    const s = 1.6 / (XMAS['snowflake-a'].box.max.y - XMAS['snowflake-a'].box.min.y); g.scale.setScalar(s);
-    const p = trackPt(0, 0); g.position.set(p.x, H(p.x, p.z) + 6.6, p.z); world.add(g); C.flake = g;
-  }
-  // hidden gingerbread man: a new secret
-  const gp = eggSpot(N * (0.4 + rnd() * 0.4), (rnd() < .5 ? -1 : 1) * (FW + 5));
-  add('gingerbread-man', gp.x, gp.z, 1.1, rnd() * 6);
-  C.eggs.push({ x: gp.x, z: gp.z, r: 7, msg: 'Run run, gingerbread man  +300', pts: 300, id: 'ginger' });
-  for (const n in bags) instanceSet(XMAS[n], bags[n]);
-}
 function buildEggs() {
   const { H, W, FW, L, N, rnd } = C;
   C.eggs = [];
-  // a lost palm tree & cactus: "wrong resort"
-  const side = rnd() < .5 ? -1 : 1, pp = eggSpot(L * (0.3 + rnd() * 0.3), side * (FW + 6)), zP = pp.z, xP = pp.x;
-  for (const [nm, dx, h] of [['PalmTree_1', 0, 7], ['Cactus_1', 2.5, 2]]) {
-    const a = NAT[nm]; if (!a) continue; const s = h / (a.box.max.y - a.box.min.y);
-    const g = new THREE.Group(); for (const p of a.parts) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = true; g.add(m); }
-    const x = xP + dx, z = zP + dx * 0.5; g.position.set(x, H(x, z) - 0.2, z); g.scale.setScalar(s); world.add(g);
-  }
-  // a tiny beach towel next to it
-  const towel = boxM(1, 0.03, 1.8, '#ff5fa8', xP - side * 1.5, H(xP, zP) + 0.05, zP, world); towel.rotation.y = 0.3;
-  C.eggs.push({ x: xP, z: zP, r: 6, msg: 'Wrong resort? Beach is that way  +500', pts: 500, id: 'palm' });
-  // yeti in the trees
-  const py = eggSpot(L * (0.65 + rnd() * 0.25), -side * (FW + 9)), zY = py.z, xY = py.x, cy = trackPt(py.i, 0);
-  const y = yeti(); y.position.set(xY, H(xY, zY) - 0.3, zY); y.lookAt(cy.x, y.position.y, cy.z); world.add(y); C.yeti = y;
-  C.eggs.push({ x: xY, z: zY, r: 14, msg: 'You spotted the Yeti  +1000', pts: 1000, id: 'yeti' });
   // gold coin bonus line on red+ (risky line near rocks)
   C.coins = [];
 
@@ -1431,18 +1413,33 @@ function buildEggs() {
   if (C.airCoins) C.coins.push(...C.airCoins);
 }
 
-// distant mountains ring
+// distant mountains: one ring of ridges with snow on the gentle sides and bare stone on the steep ones
 function buildMountains() {
-  const g = new THREE.Group(), rnd = mulberry(7);
-  const rock = new THREE.MeshStandardMaterial({ color: '#7d94b5', flatShading: true, roughness: 1, fog: false });
-  const snow = new THREE.MeshStandardMaterial({ color: '#f5f9ff', flatShading: true, roughness: 1, fog: false });
-  for (let i = 0; i < 26; i++) {
-    const a = i / 26 * Math.PI * 2, r = 650 + rnd() * 150, h = 140 + rnd() * 220, rad = 120 + rnd() * 90;
-    const m = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 7, 1), rock); m.position.set(Math.cos(a) * r, h / 2 - 160, Math.sin(a) * r); m.rotation.y = rnd() * 6;
-    const c = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.42, h * 0.42, 7, 1), snow); c.position.set(0, h * 0.29 + 0.5, 0); m.add(c);
-    g.add(m);
+  const A = PHONE ? 420 : 640, Q = PHONE ? 30 : 44, rnd = mulberry(7), per = Array.from({ length: 512 }, rnd);
+  const h2 = (i, j, w) => per[(((i % w) + w) % w * 57 + j * 131) & 511];
+  const vn = (x, y, w) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return lerp(lerp(h2(i, j, w), h2(i + 1, j, w), f), lerp(h2(i, j + 1, w), h2(i + 1, j + 1, w), f), g); };
+  const P = [], I = [];
+  for (let a = 0; a <= A; a++) for (let q = 0; q <= Q; q++) {
+    const u = a / A, v = q / Q, r = 520 + v * 430; let h = 0, amp = 1, fr = 11, w = 1;
+    for (let o = 0; o < 6; o++) { const n = 1 - Math.abs(vn(u * fr, v * fr * .16 + o * 17, fr) * 2 - 1); const s = n * n * w; h += s * amp; w = clamp(s * 1.9, 0, 1); amp *= .5; fr *= 2; }
+    const big = .72 + .42 * vn(u * 9, 40, 9), env = smooth(0, .62, v);
+    P.push(Math.cos(u * 6.28318) * r, -175 + env * (40 + h * 270 * big) , Math.sin(u * 6.28318) * r);
   }
-  return g;
+  for (let a = 0; a < A; a++) for (let q = 0; q < Q; q++) { const b = a * (Q + 1) + q; I.push(b, b + Q + 1, b + 1, b + 1, b + Q + 1, b + Q + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+  const n = g.attributes.normal; for (let q = 0; q <= Q; q++) { const e = A * (Q + 1) + q, x = n.getX(q) + n.getX(e), y = n.getY(q) + n.getY(e), z = n.getZ(q) + n.getZ(e), l = Math.hypot(x, y, z); n.setXYZ(q, x / l, y / l, z / l); n.setXYZ(e, x / l, y / l, z / l); }
+  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, fog: false, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    oneSide(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position; vW = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; varying vec3 vW;' + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
+      float nn = fb(vO * .06), st = fb(vO * vec3(.05, .16, .05) + 4.);
+      vec3 stone = mix(vec3(.13, .15, .19), vec3(.33, .35, .40), st);
+      float sn = smoothstep(.50, .66, normalize(vW).y + (nn - .5) * .62 + clamp((vO.y - 60.) * .0007, -.08, .1));
+      diffuseColor.rgb = mix(stone, vec3(.90, .94, 1.), sn);`).replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(.60, .72, .88), .12 + .38 * smoothstep(70., -120., vO.y)); // air between us and them
+      #include <opaque_fragment>`);
+  };
+  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
 }
 const mountains = buildMountains(); scene.add(mountains);
 
@@ -1502,8 +1499,12 @@ function updateSpray(dt) {
 const SMOKE_N = PHONE ? 160 : 260;
 const smoke = (() => {
   const geo = new THREE.IcosahedronGeometry(1, PHONE ? 1 : 2);
-  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#7f97bb', emissiveIntensity: 0.45, transparent: true, opacity: 0.8, depthWrite: false });
-  mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(.05, .95, abs(dot(normalize(vNormal), normalize(vViewPosition))));\n#include <opaque_fragment>'); };
+  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#6f8fc0', emissiveIntensity: 0.26, transparent: true, opacity: 0.92, depthWrite: false });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvUp = normalize(mat3(instanceMatrix) * normal).y; vO = position + instanceMatrix[3].xyz * .37;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; varying float vUp;' + NOISE).replace('#include <opaque_fragment>', `float fr = abs(dot(normalize(vNormal), normalize(vViewPosition))), nz = fb(vO * 4.5);
+      diffuseColor.a *= smoothstep(.04, .8, fr + (nz - .5) * .8); outgoingLight *= (.84 + nz * .3) * mix(vec3(.60, .70, .87), vec3(1.06), smoothstep(-.55, .6, vUp)); // blue shade underneath so it stands out on the snow\n#include <opaque_fragment>`);
+  };
   const m = new THREE.InstancedMesh(geo, mat, SMOKE_N); m.frustumCulled = false; m.castShadow = false; m.count = SMOKE_N;
   const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < SMOKE_N; i++) { m.setMatrixAt(i, z); m.setColorAt(i, new THREE.Color('#fff')); }
   scene.add(m);
@@ -1812,7 +1813,7 @@ function startCourse(practice) {
   S.practice = practice; S.seed = practice ? 'p' + Math.floor(Math.random() * 1e9) : dayKey;
   clearWorld(); resetTrail();
   C = makeCourse(S.diff, S.seed);
-  planLift(); buildTerrain(); buildGates(); populate(); buildFences(); buildRamps(); buildProps(); buildLift(); buildEggs(); buildXmas();
+  planLift(); buildTerrain(); buildGates(); populate(); buildFences(); buildRamps(); buildProps(); buildLift(); buildEggs();
   $('pbName').textContent = (practice ? 'Practice' : today.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + ' · ' + DIFFS[S.diff].name;
   applyLook(); audio.music('race');
   startLift();
@@ -2145,7 +2146,6 @@ function showResults() {
     h += `<tr><td class="ant" style="font-size:20px">S${i + 1}</td><td class="t">${fmt(st)}</td><td class="t" style="color:${d == null ? '#999' : d <= 0 ? '#25b350' : '#1d5fd1'}">${d == null ? '' : (d <= 0 ? '-' : '+') + Math.abs(d).toFixed(3)}</td></tr>`;
   });
   if (S.penalty) h += `<tr><td>Gate penalties</td><td class="t">+${S.penalty.toFixed(3)}</td><td></td></tr>`;
-  if (S.eggsFound.size) h += `<tr><td>Secrets</td><td colspan=2>${[...S.eggsFound].map((e) => e === 'palm' ? 'Lost palm' : 'Yeti').join(' · ')}</td></tr>`;
   if (S.coins) h += `<tr><td>Coins</td><td class="t">${S.coins}</td><td></td></tr>`;
   $('resSplits').innerHTML = h;
   const pay = S.result.pay; $('resEarn').innerHTML = `<i class="cn"></i>+${pay.earned} COINS`;
@@ -2469,9 +2469,7 @@ function frame(now) {
     const gx = lerp(a[1], b[1], f), gz = lerp(a[2], b[2], f);
     ghost.position.set(gx, a[4] != null ? lerp(a[4], b[4] != null ? b[4] : a[4], f) : C.G(gx, gz), gz); ghost.rotation.y = lerp(a[3], b[3], f); ghost.visible = ghostOn;
   } else ghost.visible = false;
-  if (C.yeti && C.yeti.userData) { const w = C.yeti.children.find((c) => c.geometry && c.geometry.type === 'CapsuleGeometry' && c.position.x > 0); if (w) w.rotation.z = 2.4 + Math.sin(now / 200) * 0.4; }
   for (const c of C.coins) if (c.visible) c.rotation.y += dt * 3;
-  if (C.flake) C.flake.rotation.y += dt * 0.8;
   if (S.mode === 'menu') menuScene(dt); else { if (S.mode !== 'debug') updateCamera(dt); scene.fog.near = 110; scene.fog.far = PHONE ? 300 : 420; }
   cullChunks(camera.position.x, camera.position.z);
   const racing = S.mode === 'run' || S.mode === 'countdown'; if (racing !== S.racingCls) { S.racingCls = racing; document.body.classList.toggle('racing', racing); if (!racing) { touchL = touchR = touchB = touchK = touchG = false; document.querySelectorAll('.tpad.on').forEach((e) => e.classList.remove('on')); } }
@@ -2496,11 +2494,11 @@ function buildMenu() {
   $('lbBody').innerHTML = runs.length
     ? runs.slice(0, 5).map((r, i) => `<tr><td class="ant" style="font-size:20px;width:30px">${i + 1}</td><td>You <span class="rk">${rankOf(career().pts).name}</span></td><td class="t" style="color:#bbb">${r.points.toLocaleString('en-US')} pts</td><td class="t">${fmt(r.time)}</td></tr>`).join('')
     : '<tr><td class="empty">No time on today\'s course yet. Be the first.</td></tr>';
-  const st = store.get('streak', { n: 0, last: '' }), eggs = store.get('eggs', []);
+  const st = store.get('streak', { n: 0, last: '' });
   $('stStreak').textContent = st.n || 0;
   $('walletMenu').textContent = wallet().toLocaleString('en-US'); $('chipRank').textContent = rankOf(career().pts).name;
   $('stRuns').textContent = runs.length;
-  $('stEggs').textContent = Math.min(eggs.length + (store.get('golden', false) ? 1 : 0), 3) + '/3';
+  $('stEggs').textContent = Math.round(store.get('bestpts.' + bestKey(), 0)).toLocaleString('en');
 }
 function tickNewTrack() {
   document.querySelectorAll('#mPack .tleft').forEach((e) => { e.textContent = leftTxt(+e.dataset.end); });
@@ -2555,7 +2553,7 @@ function menuScene(dt) {
 function openMenu() {
   vsLeave();
   S.mode = 'menu'; buildMenu(); showScreen('menu'); audio.music('menu');
-  if (!C || C.key !== S.diff || C.seed !== dayKey) { if (C) { clearWorld(); resetTrail(); } C = makeCourse(S.diff, dayKey); planLift(); buildTerrain(); buildGates(); populate(); buildFences(); buildRamps(); buildProps(); buildLift(); buildEggs(); buildXmas(); }
+  if (!C || C.key !== S.diff || C.seed !== dayKey) { if (C) { clearWorld(); resetTrail(); } C = makeCourse(S.diff, dayKey); planLift(); buildTerrain(); buildGates(); populate(); buildFences(); buildRamps(); buildProps(); buildLift(); buildEggs(); }
   menuPack(); fitMenu();
   if (!BOARD_PICS[SHOP.board.items[0].id]) boardPics().then(menuPack);
 }
@@ -2722,7 +2720,7 @@ function vsLoad(diff, seed) {
   fade(() => {
     if (VS.run !== run || !VS.on) return;
     S.diff = diff; S.practice = true; S.seed = seed; clearWorld(); resetTrail(); C = makeCourse(diff, seed);
-    planLift(); buildTerrain(); buildGates(); populate(); buildFences(); buildRamps(); buildProps(); buildLift(); buildEggs(); buildXmas();
+    planLift(); buildTerrain(); buildGates(); populate(); buildFences(); buildRamps(); buildProps(); buildLift(); buildEggs();
     $('pbName').textContent = '1 VS 1 · ' + DIFFS[diff].name; applyLook(); audio.music('race'); vsPack(); vsColours();
     showScreen(null); $('hud').classList.remove('hidden', 'lifting'); $('liftHint').classList.add('hidden'); resetRun(); S.ghost = null; ghost.visible = false; SK.root.visible = true;
     // side by side on the line
@@ -3449,7 +3447,7 @@ if (matchMedia('(pointer:coarse)').matches) {
 // ---------------------------------------------------------------- boot
 (async () => {
   showDL();
-  await Promise.all([loadAssets(), loadHero().catch((e) => { console.warn('racer', e); return loadSkier(); }), loadBoard(), loadChair(), loadHoliday(), loadSfx(), loadSky(), loadProps(), loadSnow(), loadCoin()]);
+  await Promise.all([loadAssets(), loadHero().catch((e) => { console.warn('racer', e); return loadSkier(); }), loadBoard(), loadChair(), loadSfx(), loadSky(), loadProps(), loadSnow(), loadCoin()]);
   window.__gameReady = true; applyLook();
   const firstGesture = () => { audio.init(); audio.music(S.mode === 'menu' || S.mode === 'results' ? 'menu' : 'race'); removeEventListener('pointerdown', firstGesture); removeEventListener('keydown', firstGesture); };
   addEventListener('pointerdown', firstGesture); addEventListener('keydown', firstGesture);
