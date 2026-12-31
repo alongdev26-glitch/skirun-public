@@ -582,12 +582,15 @@ function makeBindings(parent) {
 // the racer's own feet are replaced by snowboard boots: they join the body mesh and bend at the ankle with it
 function wearBoots(geo, names) {
   const pos = geo.attributes.position, ix = geo.index.array, keep = [], n0 = pos.count; for (let k = 0; k < ix.length; k += 3) if ((pos.getY(ix[k]) + pos.getY(ix[k + 1]) + pos.getY(ix[k + 2])) / 3 > .27) keep.push(ix[k], ix[k + 1], ix[k + 2]);
-  for (let i = 0; i < n0; i++) { const y = pos.getY(i); if (y < .4) { const k = 1 - .24 * (1 - smooth01(.345, .4, y)), cx = Math.sign(pos.getX(i)) * BOOT_X; pos.setX(i, cx + (pos.getX(i) - cx) * k); pos.setZ(i, -.024 + (pos.getZ(i) + .024) * k); } } // trouser ends tucked in
+  const nor = geo.attributes.normal; for (let i = 0; i < n0; i++) { const y = pos.getY(i); if (y < .43) { // the lower leg becomes one smooth sleeve that runs over the foot
+    const k = 1 - smooth01(.36, .43, y), cx = Math.sign(pos.getX(i)) * .0905, cz = -.041 + .07 * clamp((y - .126) / .388, 0, 1), dx = pos.getX(i) - cx, dz = pos.getZ(i) - cz, r = Math.hypot(dx, dz) || 1, R = .058 + .03 * smooth01(.3, .43, y);
+    pos.setX(i, lerp(pos.getX(i), cx + dx / r * R, k)); pos.setZ(i, lerp(pos.getZ(i), cz + dz / r * R, k)); nor.setXYZ(i, lerp(nor.getX(i), dx / r, k), nor.getY(i) * (1 - k), lerp(nor.getZ(i), dz / r, k)); } }
   const B = buildBoot(), sides = [['l', B.geometry(false)], ['r', B.geometry(true)]], n = sides[0][1].attributes.position.count, N = n0 + n * 2, grow = (a) => { const o = new a.array.constructor(N * a.itemSize); o.set(a.array); return new THREE.BufferAttribute(o, a.itemSize, a.normalized); };
   for (const k of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) geo.setAttribute(k, grow(geo.attributes[k])); const bc = new THREE.BufferAttribute(new Float32Array(N * 4), 4), A = geo.attributes;
   sides.forEach(([side, g], s) => { const o = n0 + s * n, f = names.indexOf('foot_' + side), q = names.indexOf('lowerleg_' + side), P = g.attributes.position, G = g.attributes.normal, K = g.attributes.color;
-    for (let i = 0; i < n; i++) { const y = P.getY(i), w = Math.round(255 * smooth01(.15, .235, y)); A.position.setXYZ(o + i, P.getX(i), y, P.getZ(i)); A.normal.setXYZ(o + i, G.getX(i), G.getY(i), G.getZ(i)); A.skinIndex.array.set([f, q, 0, 0], (o + i) * 4); A.skinWeight.array.set([255 - w, w, 0, 0], (o + i) * 4); bc.setXYZW(o + i, K.getX(i), K.getY(i), K.getZ(i), 1); }
+    for (let i = 0; i < n; i++) { const y = P.getY(i), w = Math.round(255 * smooth01(.15, .235, y)); { const cx = (s ? -1 : 1) * BOOT_X, q = 1 - .34 * smooth01(.14, .25, y); A.position.setXYZ(o + i, cx + (P.getX(i) - cx) * q, y, -.03 + (P.getZ(i) + .03) * q); } A.normal.setXYZ(o + i, G.getX(i), G.getY(i), G.getZ(i)); A.skinIndex.array.set([f, q, 0, 0], (o + i) * 4); A.skinWeight.array.set([255 - w, w, 0, 0], (o + i) * 4); bc.setXYZW(o + i, K.getX(i), K.getY(i), K.getZ(i), 1); }
     for (const i of g.index.array) keep.push(o + i); });
+  for (let i = 0; i < n0; i++) if (pos.getY(i) < .395) bc.setXYZW(i, .1, .1, .1, 1);
   geo.setAttribute('bc', bc); geo.setIndex(keep);
 }
 const bootShade = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bc; varying vec4 vBc;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvBc = bc;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vBc;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vBc.rgb, step(.5, vBc.a));'); };
@@ -725,6 +728,86 @@ skin(loft([[1.4, 0, 1.405, -.016, .165, .122], [1.45, 0, 1.45, -.018, .15, .13],
 const qTmp = new THREE.Quaternion(), qTmp2 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 // ---- the racer: one skinned model in a race suit, with helmet, goggles and ski boots. Suit and goggle colours are swapped in the shader through a small colour map.
 const heroU = { hMask: { value: null }, hOn: { value: 0 }, hJ: { value: new THREE.Color() }, hM: { value: new THREE.Color() }, hD: { value: new THREE.Color() }, hG: { value: 0 }, hL: { value: new THREE.Color() }, hL2: { value: new THREE.Color() }, hF: { value: new THREE.Color() } };
+// ---- the dinosaur suits: scales painted over the race suit, a head with open jaws around the helmet, spikes, a tail that swings, and clawed feet.
+// Everything is built here; the colours of each suit come from three uniforms (skin, belly, spikes).
+const DINO = { mesh: null, tail: [], t: 0, on: false }, dinoU = { hDino: { value: 0 }, dA: { value: new THREE.Color() }, dB: { value: new THREE.Color() }, dC: { value: new THREE.Color() }, hB: { value: new THREE.Color('#1a2340') } };
+const DINO_GLSL = `uniform float hDino; uniform vec3 dA, dB, dC, hB; varying vec3 vDp, vDn;
+  float dHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+  vec3 dScales(vec3 c, vec3 p, vec3 n, float f) { // rows of overlapping scales, laid flat on whichever side of the body we look at
+    vec3 a = abs(n); vec2 q = (a.z > a.x && a.z > a.y ? p.xy : a.x > a.y ? p.zy : p.xz) * f; float far = smoothstep(.35, 1.1, fwidth(q.x) + fwidth(q.y)); q.y *= 1.25; float r = floor(q.y); q.x += .5 * mod(r, 2.);
+    vec2 id = vec2(floor(q.x), r), u = vec2(fract(q.x) - .5, fract(q.y)); float d = length(vec2(u.x * 1.15, u.y - .72)); float h = 1. - smoothstep(.34, .62, d), rim = smoothstep(.0, .3, u.y);
+    float v = mix(.5, 1.18, h) * mix(.72, 1., rim) * (.84 + .34 * dHash(id)); return c * mix(v, .92, far); }
+  vec3 dSuit(vec3 p, vec3 n) {
+    float s = sign(p.x), ax = abs(p.x); vec3 c = dA * mix(.62, 1.15, smoothstep(-.6, .7, n.z + n.y * .4)); c = dScales(c, p, n, 46.);
+    float arm = smoothstep(.165, .185, ax) * step(p.y, 1.43), out_ = smoothstep(.35, .8, n.x * s);
+    float y = p.y, wb = mix(.0, .118, smoothstep(.80, 1.16, y)) * (1. - .3 * smoothstep(1.3, 1.45, y)), b = (1. - smoothstep(wb - .006, wb + .004, ax)) * smoothstep(.05, .3, n.z) * step(y, 1.455) * step(.8, y);
+    float pl = fract(y / .046 + ax * 1.1), ln = smoothstep(.0, .13, pl) * (1. - smoothstep(.93, 1., pl)); vec3 bel = dB * mix(.42, 1., ln) * mix(.82, 1.08, pl) * mix(.35, 1., smoothstep(.002, .005, ax)); c = mix(c, bel, b);
+    float bd = abs(ax - wb) ; c *= mix(.45, 1., smoothstep(.0, .007, bd + (1. - smoothstep(.05, .3, n.z)) + step(1.455, y) + step(y, .8)));
+    float k = fract((y - 1.10) / .062), sc = arm * out_ * step(1.11, y) * step(y, 1.40) * smoothstep(.06, .16, k) * (1. - smoothstep(.72, .86, k)); c = mix(c, dC * mix(.7, 1.1, k), sc * .9);
+    float th = smoothstep(.45, .8, n.x * s) * step(.60, y) * step(y, .82) * (1. - arm), k2 = fract((y - .6) / .055); c = mix(c, dC * .95, th * smoothstep(.1, .2, k2) * (1. - smoothstep(.55, .75, k2)) * .8);
+    float glove = arm * (1. - smoothstep(.985, 1., y)); c = mix(c, dA * .22, glove * .85); float cuff = arm * smoothstep(.985, .99, y) * (1. - smoothstep(1.005, 1.01, y)); c = mix(c, dC, cuff * .8);
+    float knee = (1. - smoothstep(.045, .062, length(vec2(ax - .09, y - .53)))) * smoothstep(.2, .5, n.z); c = mix(c, dA * 1.5, knee * .6); return c; }`;
+const dinoShade = (sh, body) => {
+  Object.assign(sh.uniforms, dinoU);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDp, vDn;' + (body ? '' : '\nattribute float lit; varying float vLit;')).replace('#include <uv_vertex>', '#include <uv_vertex>\nvDp = position; vDn = normal;' + (body ? '' : ' vLit = lit;'));
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DINO_GLSL + (body ? '' : '\nvarying float vLit;'));
+  if (body) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+    if (vBc.a > .5) { float l = dot(vBc.rgb, vec3(.3, .6, .1)); vec3 foot = hB * (.92 + .2 * min(l, .5)); if (hDino > .5) foot = dScales(dA * (.75 + .5 * vDn.y), vDp, normalize(vDn), 40.); diffuseColor.rgb = foot; }
+    else if (hDino > .5 && (vDp.y < 1.485 || (vDp.y < 1.56 && vDp.z < .07))) { diffuseColor.rgb = dSuit(vDp, normalize(vDn)); roughnessFactor = .55; }`);
+  else sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `vec3 m = vColor.rgb; if (vLit < .5) { vec3 n = normalize(vDn); m = dScales(dA * mix(.6, 1.15, smoothstep(-.7, .8, n.y + n.z * .3)), vDp, n, 38.) * vColor.r + dC * vColor.g * (.75 + .35 * n.y) + dB * vColor.b * mix(.6, 1., smoothstep(.0, .2, fract(vDp.z * 22.))); } diffuseColor.rgb = m;`);
+};
+const mixAt = (T, z) => { let k = 0; while (k < T.length - 2 && z > T[k + 1][0]) k++; const a = T[k], b = T[k + 1], t = clamp((z - a[0]) / (b[0] - a[0]), 0, 1), s = t * t * (3 - 2 * t); return a.map((v, i) => i ? lerp(v, b[i], (s + t) / 2) : z); };
+function buildDino(bones, parent) {
+  const names = bones.map((b) => b.name), parts = [], SKIN = '#ff0000', SPIKE = '#00ff00', BELLY = '#0000ff', part = (bone, lit) => { const s = new Sheets(); parts.push({ s, lit, w: typeof bone === 'string' ? () => [names.indexOf(bone), 0, 1, 0] : bone }); return s; };
+  const spike = (B, p, d, len, r, col, flat = .55, bend = .25) => { // a flattened, slightly bent horn from p towards d
+    const D = new THREE.Vector3(...d).normalize(), side = new THREE.Vector3(1, 0, 0); if (Math.abs(D.x) > .8) side.set(0, 0, 1); const U = new THREE.Vector3().crossVectors(D, side).normalize(), V = new THREE.Vector3().crossVectors(U, D).normalize();
+    B.add(6, 12, (u, v) => { const a = v * 6.28319, q = r * (1 - u) ** .85, h = u * len, k = bend * u * u * len; return [0, 1, 2].map((i) => p[i] + D.getComponent(i) * h + V.getComponent(i) * Math.cos(a) * q * flat + U.getComponent(i) * (Math.sin(a) * q + k)); }, col, { wrap: true }); };
+  // the head: arches from the nape to the tip of the snout. z, half width, lower edge, top
+  const TOP_ = [[-.155, .012, 1.60, 1.64], [-.14, .075, 1.50, 1.74], [-.10, .118, 1.475, 1.805], [-.04, .142, 1.475, 1.835], [.015, .146, 1.50, 1.842], [.05, .146, 1.60, 1.845], [.085, .142, 1.712, 1.848], [.13, .132, 1.728, 1.838], [.18, .114, 1.732, 1.812], [.24, .096, 1.730, 1.797], [.29, .084, 1.722, 1.792], [.325, .064, 1.716, 1.777], [.345, .020, 1.722, 1.752]];
+  const JAW = [[-.02, .143, 1.50, 1.60], [.04, .139, 1.478, 1.575], [.10, .126, 1.470, 1.548], [.17, .106, 1.476, 1.540], [.23, .088, 1.486, 1.540], [.275, .068, 1.498, 1.543], [.30, .022, 1.515, 1.540]];
+  const zT = (u) => -.155 + .5 * u, zJ = (u) => -.02 + .32 * u, H = part('head'), L = part('head', 1);
+  const arch = (z, v, o = 0) => { const [, w, b, t] = mixAt(TOP_, z), a = v * Math.PI, c = Math.cos(a), s = Math.sin(a); return [(w + o) * Math.sign(c) * Math.abs(c) ** .72, b + (t - b + o) * s ** .62, z]; };
+  H.add(54, 34, (u, v) => { const z = zT(u), p = arch(z, v), brow = Math.exp(-(((z - .075) / .035) ** 2)) * Math.exp(-(((Math.abs(p[0]) - .092) / .03) ** 2)); p[1] += brow * .022; const nos = Math.exp(-(((z - .305) / .02) ** 2)) * Math.exp(-(((Math.abs(p[0]) - .04) / .016) ** 2)); p[1] += nos * .010; return p; }, (u, v) => { const z = zT(u), e = Math.min(v, 1 - v); return z > .09 && e < .05 ? BELLY : SKIN; });
+  // lip and roof of the mouth, one long strip under the snout, and the inside of the shell
+  L.add(30, 10, (u, v) => { const z = .07 + .272 * u, [, w, b] = mixAt(TOP_, z), x = 1 - v * 2; return [x * w * .985, b + .004 + .022 * (1 - x * x), z]; }, (u, v) => Math.abs(v - .5) > .42 ? '#3a1512' : '#8a2a2c');
+  L.add(24, 24, (u, v) => { const z = -.13 + .22 * u; return arch(z, v, -.006); }, '#101410');
+  H.add(30, 24, (u, v) => { const z = zJ(u), [, w, b, t] = mixAt(JAW, z), a = v * Math.PI, c = Math.cos(a), s = Math.sin(a); return [w * Math.sign(c) * Math.abs(c) ** .7, t - (t - b) * s ** .7, z]; }, (u, v) => Math.min(v, 1 - v) > .2 ? BELLY : SKIN);
+  L.add(22, 10, (u, v) => { const z = .125 + .172 * u, [, w, , t] = mixAt(JAW, z), x = 1 - v * 2, tg = Math.exp(-((x / .42) ** 2)) * smooth01(0, .3, u) * (1 - smooth01(.75, .95, u)); return [x * w * .98, t - .014 * (1 - x * x) + tg * .016, z]; }, (u, v) => { const x = Math.abs(1 - v * 2); return x < .45 && u < .9 ? '#d0524f' : x > .86 ? '#3a1512' : '#7c2426'; });
+  // teeth: big ones at the front of the jaws, smaller towards the corners
+  for (const s of [1, -1]) {
+    for (let i = 0; i < 9; i++) { const z = .10 + i * .0265, [, w, b] = mixAt(TOP_, z), g = i === 7 ? 1.5 : i > 4 ? 1.15 : .8 + (i % 2) * .25; spike(L, [s * w * .93, b + .006, z], [s * .05, -1, .06], .026 * g, .0085 * Math.sqrt(g), '#f4ecd2', .8, 0); }
+    for (let i = 0; i < 7; i++) { const z = .125 + i * .0245, [, w, , t] = mixAt(JAW, z); spike(L, [s * w * .92, t - .006, z], [s * .04, 1, .04], .022 * (i > 4 ? 1.35 : .85 + (i % 2) * .2), .0075, '#f0e7ca', .8, 0); }
+    for (const x of [.018, .046]) spike(L, [s * x, 1.722, .333 - x * .25], [0, -1, .08], .022, .0075, '#f4ecd2', .8, 0); spike(L, [s * .018, 1.535, .292], [0, 1, .1], .019, .007, '#f0e7ca', .8, 0);
+    // eye: a yellow ball with a slit, under a heavy lid
+    const E = [s * .112, 1.812, .088], ball = (r, o, col, B, f) => B.add(10, 16, (u, v) => { const a = u * Math.PI, q = v * 6.28319, d = [Math.sin(a) * Math.cos(q), Math.cos(a), Math.sin(a) * Math.sin(q)]; return [0, 1, 2].map((k) => E[k] + o[k] + d[k] * r * (f ? f[k] : 1)); }, col, { wrap: true });
+    ball(.0225, [0, 0, 0], '#ffc21a', L); ball(.0225, [s * .0022, 0, .0022], '#050505', L, [.98, .82, .20]); ball(.0045, [s * .018, .011, .013], '#ffffff', L); H.add(8, 18, (u, v) => { const a = u * 1.35, q = v * 6.28319, r = .029; return [E[0] + Math.sin(a) * Math.cos(q) * r - s * .004, E[1] + Math.cos(a) * r * .95 + .001, E[2] + Math.sin(a) * Math.sin(q) * r * 1.15]; }, SKIN, { wrap: true });
+    ball(.0085, [-s * .074, -.026, .226], '#0b0f0b', L, [1, .6, 1.2]);
+    spike(H, [s * .098, 1.836, .055], [s * .35, 1, -.45], .062, .021, SPIKE, .8, .2); spike(H, [s * .132, 1.70, -.055], [s * 1, .25, -.8], .05, .02, SPIKE, .7, .15);
+  }
+  for (const [y, z, l, dy, dz] of [[1.836, .015, .075, 1, -.35], [1.815, -.075, .080, .8, -.7], [1.73, -.133, .075, .35, -1], [1.61, -.140, .062, .05, -1]]) spike(H, [0, y, z], [0, dy, dz], l, .034, SPIKE, .42, .28);
+  // down the back
+  for (const [b, y, z, l] of [['spine_03', 1.425, -.128, .072], ['spine_03', 1.335, -.142, .088], ['spine_03', 1.245, -.108, .088], ['spine_02', 1.15, -.074, .080], ['spine_01', 1.055, -.056, .068]]) spike(part(b), [0, y, z], [0, .28, -1], l, .042, SPIKE, .36, .28);
+  // the tail has its own joints, hanging from the hip
+  const TB = 7, T_ = (u) => [0, .935 - .52 * u + .33 * u * u, -.045 - .74 * u], hip = SK.bones.hip, joints = []; let up = hip, prev = [0, .922, 0];
+  for (let i = 0; i < TB; i++) { const b = new THREE.Bone(), p = T_(i / TB); b.name = 'tail_' + i; b.position.set(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]); up.add(b); joints.push(b); up = b; prev = p; } DINO.tail = joints;
+  const base = names.length, tw = (p) => { const u = clamp((-.045 - p[2]) / .74, 0, 1) * TB - .5, i = clamp(Math.floor(u), 0, TB - 1), k = clamp(u - i, 0, 1); return [base + i, base + Math.min(TB - 1, i + 1), 1 - k, k]; }, rad = (u) => .092 * (1 - u) ** .82 + .010, Tl = part(tw);
+  Tl.add(44, 20, (u, v) => { const c = T_(u), e = T_(Math.min(1, u + .02)), e0 = T_(Math.max(0, u - .02)), ty = e[1] - e0[1], tz = e[2] - e0[2], l = Math.hypot(ty, tz), a = v * 6.28319, r = rad(u) * (u > .985 ? .3 : 1); return [Math.cos(a) * r, c[1] + Math.sin(a) * r * (-tz / l), c[2] + Math.sin(a) * r * (ty / l)]; }, (u, v) => { const d = Math.sin(v * 6.28319); return d < -.62 ? BELLY : SKIN; }, { wrap: true });
+  for (let i = 0; i < 9; i++) { const u = .05 + i * .1, c = T_(u), r = rad(u); spike(Tl, [0, c[1] + r * .8, c[2] - r * .25], [0, 1, -.5], .062 * (1 - u * .55), .030 * (1 - u * .45), SPIKE, .4, .25); }
+  // three claws on each foot
+  for (const [n, s] of [['foot_l', 1], ['foot_r', -1]]) { const C = part(n); for (const k of [-1, 0, 1]) spike(C, [s * BOOT_X + k * .034, .034, .150 - Math.abs(k) * .022], [k * .25, -.12, 1], .058, .017, SPIKE, .8, -.12); }
+  const P = [], N = [], C = [], LI = [], SI = [], SW = [], IX = []; for (const { s, lit, w } of parts) { const o = P.length / 3; for (let i = 0; i < s.p.length; i += 3) { const p = [s.p[i], s.p[i + 1], s.p[i + 2]], [a, b, x, y] = w(p); P.push(...p); N.push(s.n[i], s.n[i + 1], s.n[i + 2]); C.push(s.c[i], s.c[i + 1], s.c[i + 2]); LI.push(lit ? 1 : 0); SI.push(a, b, 0, 0); SW.push(x, y, 0, 0); } for (const i of s.i) IX.push(o + i); }
+  const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(P, 3)); g.setAttribute('normal', new F(N, 3)); g.setAttribute('color', new F(C, 3)); g.setAttribute('lit', new F(LI, 1)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new F(SW, 4)); g.setIndex(IX);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .02, side: THREE.DoubleSide }); mat.onBeforeCompile = (sh) => dinoShade(sh, false); mat.customProgramCacheKey = () => 'dino';
+  parent.updateMatrixWorld(true); const m = DINO.mesh = new THREE.SkinnedMesh(g, mat); m.castShadow = true; m.frustumCulled = false; m.visible = false; parent.add(m); m.bind(new THREE.Skeleton([...bones, ...joints]), new THREE.Matrix4());
+  let last = 0, sway = 0, lift = 0; m.onBeforeRender = () => { // the tail follows the turns a moment late and never hangs quite still
+    const t = performance.now() / 1000; if (t === last) return; const dt = Math.min(.05, t - last); last = t; const go = S.mode === 'run', v = go ? Math.hypot(S.vx, S.vz) : 0;
+    sway += ((go ? clamp(-(pose.lean || 0) * .5 - (pose.drift || 0) * .30, -.42, .42) : 0) - sway) * (1 - Math.exp(-dt * 5)); lift += ((S.air && go ? .16 : v * .004) - lift) * (1 - Math.exp(-dt * 6)); const calm = CALM ? 0 : 1;
+    joints.forEach((b, i) => { b.rotation.y = sway * (.35 + i * .12) + calm * Math.sin(t * (1.7 + v * .10) - i * .62) * (.045 + i * .012); b.rotation.x = lift * (i < 4 ? .7 : .3) + calm * Math.sin(t * 1.3 - i * .5) * .014; }); };
+}
+function dinoLook(o) {
+  const d = o.dino; dinoU.hDino.value = d ? 1 : 0; if (d) { dinoU.dA.value.set(d[0]); dinoU.dB.value.set(d[1]); dinoU.dC.value.set(d[2]); }
+  dinoU.hB.value.set(o.orig ? '#22357f' : o.j); if (!d) dinoU.hB.value.multiplyScalar(.75); if (DINO.mesh) DINO.mesh.visible = !!d;
+}
 async function loadHero() {
   const pic = async (n) => { const t = await new THREE.TextureLoader().loadAsync(URL.createObjectURL(new Blob([await getBytes('assets/hero/' + n + '.webp')], { type: 'image/webp' }))); t.flipY = false; return t; };
   const [j, map, mask] = await Promise.all([getJSON('assets/hero/hero.json'), pic('hero'), pic('mask')]);
@@ -736,7 +819,7 @@ async function loadHero() {
   wearBoots(geo, j.bones.map((b) => b[0]));
   const mat = new THREE.MeshStandardMaterial({ map, roughness: .62, metalness: .02 });
   mat.onBeforeCompile = (sh) => {
-    bootShade(sh);
+    bootShade(sh); dinoShade(sh, true);
     Object.assign(sh.uniforms, heroU);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D hMask; uniform float hOn, hG; uniform vec3 hJ, hM, hD, hL, hL2, hF;')
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -751,9 +834,11 @@ async function loadHero() {
   for (const [s, k] of [['l', 1], ['r', -1]]) { turn('upperarm_' + s, 'lowerarm_' + s, V(k * .72, -.69, 0)); turn('lowerarm_' + s, 'hand_' + s, V(k * .72, -.69, .12)); SK.rest['hand_' + s].world.copy(SK.rest['lowerarm_' + s].world); turn('upperleg_' + s, 'lowerleg_' + s, V(0, -1, 0)); turn('lowerleg_' + s, 'foot_' + s, V(0, -1, 0)); }
   for (const [n, p] of j.bones) if (p) SK.rest[n].local.copy(SK.rest[p].world).invert().multiply(SK.rest[n].world);
   const m = new THREE.SkinnedMesh(geo, mat); m.castShadow = true; m.frustumCulled = false; g.add(m); g.updateMatrixWorld(true); m.bind(new THREE.Skeleton(list), new THREE.Matrix4());
+  try { buildDino(list, g); } catch (e) { console.warn('dino', e); }
   SK.hero = m; SK.model = g; SK.rider.add(g);
 }
 function heroLook(o, q) {
+  dinoLook(o);
   const U = heroU; U.hOn.value = o.orig ? 0 : 1; U.hJ.value.set(o.j); U.hM.value.set(o.m); U.hD.value.set(o.j).lerp(new THREE.Color('#0b0c10'), .78);
   U.hG.value = q.orig ? 0 : 1; if (!q.orig) { U.hL.value.set(q.l); U.hL2.value.set(q.l2); U.hF.value.set(q.f); }
 }
@@ -1700,6 +1785,8 @@ const SHOP = {
     { id: 'o_lava', name: 'Ember', price: 400, pack: 1, j: '#3a1712', m: '#ff5414' },
     { id: 'o_frost', name: 'Frostbite', price: 400, pack: 1, j: '#5cb8f0', m: '#ffffff' },
     { id: 'o_candy', name: 'Bubble Pop', price: 400, pack: 1, j: '#ff6fa8', m: '#7fe0d2' },
+    { id: 'o_dino', name: 'Dino Racer', price: 1500, j: '#3f6b2a', m: '#e9d9a6', dino: ['#477a2c', '#ead9a4', '#ff7a1a'] },
+    { id: 'o_dino_ice', name: 'Ice Raptor', price: 1500, pack: 1, pass: 1, j: '#2f6f9e', m: '#e8f4fb', dino: ['#2c7fb8', '#e6f3fb', '#7ff0ff'] },
   ] },
   goggle: { tab: 'GOGGLES', items: [
     { id: 'g_none', name: 'Team Teal', price: 0, orig: 1, l: '#45dfd0', l2: '#2a5bd8', f: '#f1f6fc', s: '#26345c' },
@@ -1882,13 +1969,14 @@ function applyLook(e = equipped(), preview = false) {
   trail.mesh.material.color.set(tr.c); trail.mesh.material.opacity = tr.o;
 }
 // coins for a finished run: a bonus for finishing, a share of the drift points, and the coins picked up on the course
-function payRun() {
-  const earned = 20 + Math.round(S.points / 40) + (S.coins || 0) * 5;
+function payRun(win) {
+  const earned = Math.round((20 + Math.round(S.points / 40) + (S.coins || 0) * 5) * UPG.coins), gem = Math.floor(S.points / 50) + (win ? 15 : 0), xp = XP.finish + Math.floor(S.points / XP.per) + (win ? XP.win : 0);
+  addGems(gem); const tiers = addXp(xp);
   const cr = career(), before = rankOf(cr.pts);
   cr.pts += Math.round(S.points); cr.runs++; cr.bestPts = Math.max(cr.bestPts, Math.round(S.points)); cr.earned += earned; cr.coins += S.coins || 0;
   store.set('career', cr); store.set('wallet', wallet() + earned);
   const after = rankOf(cr.pts);
-  return { earned, rankUp: after.i > before.i ? after.name : null };
+  return { earned, gems: gem, xp, tiers, rankUp: after.i > before.i ? after.name : null };
 }
 // finish-line celebrations from the shop
 const CELEB = { f_confetti: ['#ff4f9a', '#ffc531', '#25f2a0', '#5aa8ff', '#ffffff'], f_fireworks: ['#ffc531', '#ff4f9a', '#5aa8ff', '#ffffff', '#b98cff'], f_gold: ['#ffe08a', '#ffc531', '#fff2c4', '#e0a92a'] };
@@ -1960,12 +2048,12 @@ const AUTO_POWER = 0.62; // the same for the drift that starts by itself off the
 const DRIFT_SWING = 0.36, TURN_SWING = 0.17, SWING_FADE = 0.22; // the angle (rad) where a drift stops swinging the board further out
 const DRIFT_IN = 1.2, DRIFT_OUT = 1; // seconds to ease into a full drift, and back out of it
 const DRIFT_TURN = 0.85; // how fast the board swings round in a drift (rad/s)
-const DRIFT_SPEED = 11, DRIFT_DRAG = 1.3; // a drift scrubs speed off, down toward this (m/s)
+const DRIFT_SPEED = 11; let DRIFT_DRAG = 1.3; // a drift scrubs speed off, down toward this (m/s)
 const HILL_PULL = 1.7; // extra pull along the track on slopes: climbs cost speed, drops give it back
-const OVER_AT = 0.7, OVER_FULL = 1.9, OVER_SWING = 0.95; // leaning on a drift: after this long (s) the tail starts to come round, and how far (rad) it may go
+let OVER_AT = 0.7, OVER_FULL = 1.9; const OVER_SWING = 0.95; // leaning on a drift: after this long (s) the tail starts to come round, and how far (rad) it may go
 const SPIN_ANGLE = 1.0; // past this angle (rad) the board is gone
 const BEND_PULL = 3.2, BEND_MAX = 1.6; // turning the way the track goes: how firmly he follows the bend, and the most it may turn him (rad/s)
-const VMAX = 40, TOP = 25; // VMAX shapes the pull; TOP is the hard limit: 90 km/h, downhill too
+const VMAX = 40; let TOP = 25; // VMAX shapes the pull; TOP is the hard limit, downhill too: 80 km/h, and 90 with every speed upgrade
 // five gears: each one pulls hard low down and fades toward the top of its band; shifting cuts the power for a moment
 const GEARS = [0, 7.5, 12.5, 17, 21, 99]; // band edges in m/s
 const GEAR_PULL = [19, 18, 18, 20, 22];
@@ -1995,8 +2083,8 @@ function physics(dt) {
 
   // steering: needs a bit of speed, quicker with the handbrake pulled
   // the faster you go, the harder the drift bites: it keeps pulling you round the bend instead of letting you fly off
-  const bite = smooth(9, TOP, sp0);
-  const rate = lerp(2.3, DRIFT_TURN, dk) * (0.3 + 0.7 * smooth(0, 7, sp0)) / (1 + sp0 * 0.004);
+  const bite = smooth(9, 25, sp0);
+  const rate = lerp(2.3 * UPG.grip, DRIFT_TURN, dk) * (0.3 + 0.7 * smooth(0, 7, sp0)) / (1 + sp0 * 0.004);
   // slip angle between board and travel direction (signed); limit how far a drift can swing,
   // and let the board straighten itself toward the travel direction when you ease off
   let slip = 0;
@@ -2019,14 +2107,14 @@ function physics(dt) {
   S.rpm = clamp((f - GEARS[S.gear - 1]) / (GEARS[S.gear] - GEARS[S.gear - 1]), 0, 1);
   if (S.gear === 5) S.rpm = clamp((f - GEARS[4]) / (TOP - GEARS[4]), 0, 1);
   if (S.shiftT > 0) S.shiftT -= dt;
-  if (gas && !S.air && S.shiftT <= 0) f += (1 - 0.5 * dk) * GEAR_PULL[S.gear - 1] * (1 - 0.35 * S.rpm) * Math.max(0, 1 - f / VMAX) * dt;
+  if (gas && !S.air && S.shiftT <= 0) f += UPG.acc * (1 - 0.5 * dk) * GEAR_PULL[S.gear - 1] * (1 - 0.35 * S.rpm) * Math.max(0, 1 - f / VMAX) * dt;
   if (brake) { f -= Math.sign(f) * Math.min(Math.abs(f), 18 * dt); l -= Math.sign(l) * Math.min(Math.abs(l), 18 * dt); } // stops sideways sliding too
   if (brake && f < 0.5 && !gas) f = Math.max(f - 4 * dt, -5); // creep backwards
 
   // grip: carving holds the line, handbrake / power-over lets the tail swing out
   if (hand) S.dPow = S.auto ? AUTO_POWER : DRIFT_POWER;
   const drift = S.dPow || DRIFT_POWER;
-  const kGrip = S.air ? 0 : crashing ? 2 : finishing ? 3 : lerp(8, drift * (2.1 + 1.2 * bite), dk);
+  const kGrip = S.air ? 0 : crashing ? 2 : finishing ? 3 : lerp(8 * UPG.grip, drift * (2.1 + 1.2 * bite), dk);
   const maxLat = crashing ? 8 : lerp(gas && Math.abs(S.steer) > 0.5 ? 16 : 19, drift * (11 + 29 * bite), dk);
   const sBefore = Math.hypot(f, l);
   const dl = Math.min(Math.abs(l), Math.min(Math.abs(l) * kGrip, maxLat) * dt);
@@ -2098,7 +2186,7 @@ function land(gy) {
   puff(S.x, S.y + 0.1, S.z, 5, 0.35, 0, S.vx, S.vz);
   if (sp > 8 && Math.abs(slip) > 1.35) { crash('Bad landing!'); return; }
   if (S.airT > 0.35) {
-    const pts = Math.round(S.airT * 260 * (Math.abs(slip) > 0.4 ? 1.5 : 1));
+    const pts = Math.round(S.airT * 260 * UPG.pts * (Math.abs(slip) > 0.4 ? 1.5 : 1));
     S.points += pts; toast((Math.abs(slip) > 0.4 ? 'Style air  +' : 'Big air  +') + pts, S.airT > 1.1 ? 'gold' : 'small');
     if (!audio.play('fall', 1.4, 0.35)) audio.beep(120, .12, 'triangle', .3);
   }
@@ -2109,7 +2197,7 @@ function scoreDrift(dt, sp) {
   if (S.isDrifting) {
     S.calmT = 0; S.chainT += dt;
     S.mult = Math.min(5, 1 + Math.floor(S.chainT / 2) * 0.5);
-    S.chain += sp * Math.sin(Math.min(S.driftAngle, 1.3)) * dt * 23 * S.mult;
+    S.chain += sp * Math.sin(Math.min(S.driftAngle, 1.3)) * dt * 23 * UPG.pts * S.mult;
   } else if (S.chain > 0) {
     S.calmT += dt;
     if (S.calmT > 0.7) bankDrift();
@@ -2127,7 +2215,7 @@ function bankDrift() {
   }
   S.chain = 0; S.chainT = 0; S.calmT = 0; S.mult = 1;
 }
-const STUCK_T = 2, SETBACK = 20; // a wipeout: stuck in the snow this long (s), then sent back this far (m) to a standing start
+let STUCK_T = 2, SETBACK = 20; // a wipeout: stuck in the snow this long (s), then sent back this far (m) to a standing start
 function crash(msg) {
   if (S.crashT > 0) return;
   if (S.chain > 0) toast('Drift lost  -' + Math.round(S.chain), 'small');
@@ -2240,7 +2328,7 @@ function showResults() {
   if (S.penalty) h += `<tr><td>Gate penalties</td><td class="t">+${S.penalty.toFixed(3)}</td><td></td></tr>`;
   if (S.coins) h += `<tr><td>Coins</td><td class="t">${S.coins}</td><td></td></tr>`;
   $('resSplits').innerHTML = h;
-  const pay = S.result.pay; $('resEarn').innerHTML = `<i class="cn"></i>+${pay.earned} COINS`;
+  const pay = S.result.pay; $('resEarn').innerHTML = earnTxt(pay);
   $('resRankUp').textContent = pay.rankUp ? 'NEW RANK · ' + pay.rankUp : ''; $('resRankUp').classList.toggle('hidden', !pay.rankUp);
   if (pay.rankUp) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => audio.beep(f, .18, 'triangle', .3), 300 + i * 120));
   showScreen('results'); audio.music('menu');
@@ -2589,7 +2677,7 @@ function buildMenu() {
     : '<tr><td class="empty">No time on today\'s course yet. Be the first.</td></tr>';
   const st = store.get('streak', { n: 0, last: '' });
   $('stStreak').textContent = st.n || 0;
-  $('walletMenu').textContent = wallet().toLocaleString('en-US'); $('chipRank').textContent = rankOf(career().pts).name;
+  homePass(); $('walletMenu').textContent = wallet().toLocaleString('en-US'); $('chipRank').textContent = rankOf(career().pts).name;
   $('stRuns').textContent = runs.length;
   $('stEggs').textContent = Math.round(store.get('bestpts.' + bestKey(), 0)).toLocaleString('en');
 }
@@ -2857,7 +2945,7 @@ function vsJudge() {
   if (S.mode === 'results') vsShow();
 }
 function vsShow() {
-  const w = VS.judged ? VS.win : null; if (w != null && !VS.paid) { VS.paid = true; const p = payRun(), bonus = w > 0 ? 50 : 0; if (bonus) { store.set('wallet', wallet() + bonus); const cr = career(); cr.earned += bonus; store.set('career', cr); } $('vsEarn').innerHTML = `<i class="cn"></i>+${p.earned + bonus} COINS`; }
+  const w = VS.judged ? VS.win : null; if (w != null && !VS.paid) { VS.paid = true; const p = payRun(w > 0), bonus = w > 0 ? 50 : 0; if (bonus) { store.set('wallet', wallet() + bonus); const cr = career(); cr.earned += bonus; store.set('career', cr); } $('vsEarn').innerHTML = earnTxt(p, bonus); }
   $('vsRes').className = 'screen ' + (w == null ? '' : w > 0 ? 'win' : w < 0 ? 'lose' : ''); $('vsTitle').textContent = w == null ? 'FINISHED' : w > 0 ? 'YOU WIN' : w < 0 ? 'YOU LOSE' : 'DEAD HEAT';
   $('vsMine').textContent = fmt(VS.mine); $('vsTheirs').textContent = VS.theirs != null ? fmt(VS.theirs) : VS.gone ? 'left' : 'riding...'; $('vsScore').textContent = VS.wins[0] + ' : ' + VS.wins[1]; $('vsEarn').classList.toggle('hidden', w == null);
   $('vsAgain').disabled = !!VS.gone || w == null || VS.again[0]; $('vsAgain').firstElementChild.textContent = VS.again[0] ? 'WAITING...' : 'REMATCH'; $('vsNote').textContent = VS.gone ? 'Your rival left.' : VS.again[1] && !VS.again[0] ? 'Your rival wants a rematch!' : w == null ? 'Waiting for your rival to finish' : '';
@@ -2907,7 +2995,7 @@ function vsPack() {
     P.mix = col(0, 2); P.j = col(0); P.m = col(0); P.d = col(0); g.setAttribute('aMix', P.mix); g.setAttribute('iJ', P.j); g.setAttribute('iM', P.m); g.setAttribute('iD', P.d);
     const mat = new THREE.MeshStandardMaterial({ map: h.material.map, roughness: .62, metalness: .02 });
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.hMask = heroU.hMask; bootShade(sh);
+      sh.uniforms.hMask = heroU.hMask; bootShade(sh); sh.fragmentShader = sh.fragmentShader.replace('vBc.rgb, step', 'hD * (.9 + 1.6 * min(dot(vBc.rgb, vec3(.33)), .5)), step');
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 pB, nB, pC, nC, iJ, iM, iD; attribute vec2 aMix; varying vec3 hJ, hM, hD;')
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(normal * (1. - aMix.x - aMix.y) + nB * aMix.x + nC * aMix.y); hJ = iJ; hM = iM; hD = iD;')
         .replace('#include <begin_vertex>', 'vec3 transformed = position * (1. - aMix.x - aMix.y) + pB * aMix.x + pC * aMix.y;');
@@ -3038,7 +3126,7 @@ function parkPick(k) {
   const p = PARKS.find((q) => q.k === k), b = parkBest(k); PK.sel = k;
   for (const e of [...$('pkPins').children, ...$('pkList').children]) { const on = e.dataset.k === k; e.classList.toggle('on', on); e.setAttribute('aria-pressed', on); }
   $('pkName').textContent = DIFFS[k].name; $('pkStars').textContent = '★'.repeat(p.stars) + '☆'.repeat(5 - p.stars); $('pkStars').setAttribute('aria-label', 'Difficulty ' + p.stars + ' of 5');
-  $('pkLen').textContent = (DIFFS[k].len / 1000).toFixed(1) + ' KM'; $('pkTags').textContent = p.tags; $('pkPic').src = 'assets/map/' + k + '.webp';
+  $('pkLen').textContent = (DIFFS[k].len / 1000).toFixed(1) + ' KM'; $('pkTags').textContent = p.tags; $('pkPic').src = 'assets/map/' + k + '.webp?v=2';
   $('pkFoot').textContent = b ? 'YOUR BEST TODAY ' + fmt(b.time) : 'NO TIME HERE YET TODAY';
 }
 function parkWhoosh() {
@@ -3143,11 +3231,73 @@ function itemPic(it, big, cat = shopCat) {
   if (cat === 'outfit') return outfitPic(it);
   return `<span class="sw" style="background:${itemSwatch(it)}"></span>`;
 }
+// ---- diamonds, board upgrades and the battle pass. All of it is won by riding; nothing here costs real money.
+const gems = () => store.get('gems', 0), addGems = (n) => store.set('gems', gems() + n), gemsTxt = (n) => `<i class="gm"></i>${num(n)}`;
+if (!store.get('gems0', 0)) { store.set('gems0', 1); addGems(100); } // a first hundred, enough to open the smallest crate
+const UP_COST = [100, 200, 350, 550, 800], UP_MAX = UP_COST.length;
+const UPGRADES = [ // k: key, v: what a level gives (0-5), t: how it is written
+  { k: 'speed', name: 'TOP SPEED', say: 'A faster base under your feet', v: (l) => 80 + 2 * l, t: (v) => v + ' KM/H', i: '<path d="M4 17a8 8 0 1116 0M12 17l4-6"/>' },
+  { k: 'accel', name: 'ACCELERATION', say: 'Gets back up to speed sooner', v: (l) => 100 + 4 * l, t: (v) => v + '%', i: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>' },
+  { k: 'drift', name: 'DRIFT CONTROL', say: 'Hold drifts longer, lose less speed', v: (l) => +(1 + .12 * l).toFixed(2), t: (v) => 'x' + v.toFixed(2), i: '<path d="M4 20C6 10 18 14 20 4M4 14c2-5 8-4 11-8M9 21c3-4 8-3 11-8"/>' },
+  { k: 'grip', name: 'EDGE GRIP', say: 'Sharper edges, tighter turns', v: (l) => 100 + 4 * l, t: (v) => v + '%', i: '<path d="M12 3v18M12 3c-6 3-7 13-7 18M12 3c6 3 7 13 7 18"/>' },
+  { k: 'style', name: 'STYLE POINTS', say: 'More points for drifts and jumps', v: (l) => 100 + 5 * l, t: (v) => v + '%', i: '<path d="M12 3l2.700 5.800 6.300.800-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.800z"/>' },
+  { k: 'fall', name: 'RECOVERY', say: 'Back on the board faster after a fall', v: (l) => +(2 - .15 * l).toFixed(2), t: (v) => v.toFixed(2) + ' S', i: '<path d="M4 12a8 8 0 108-8M12 4L8 1M12 4L8 7"/>' },
+  { k: 'coins', name: 'COIN BONUS', say: 'More coins for every finished run', v: (l) => 100 + 10 * l, t: (v) => v + '%', i: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9h4.500a2 2 0 010 4H10a2 2 0 000 4h5"/>' },
+];
+const upLv = (k) => clamp(store.get('upg', {})[k] || 0, 0, UP_MAX), upNow = (k) => UPGRADES.find((u) => u.k === k).v(upLv(k));
+const UPG = { acc: 1, grip: 1, pts: 1, coins: 1, hold: 1 };
+function applyUpgrades() {
+  TOP = upNow('speed') / 3.6; UPG.acc = upNow('accel') / 100; UPG.hold = upNow('drift'); UPG.grip = upNow('grip') / 100; UPG.pts = upNow('style') / 100; UPG.coins = upNow('coins') / 100;
+  OVER_AT = .7 * UPG.hold; OVER_FULL = 1.9 * UPG.hold; DRIFT_DRAG = 1.3 / UPG.hold; STUCK_T = upNow('fall'); SETBACK = 20 - 2 * upLv('fall');
+}
+function buyUpgrade(k) {
+  const l = upLv(k); if (l >= UP_MAX) return; if (!pay(UP_COST[l], [])) { openView('coins'); return; }
+  store.set('upg', { ...store.get('upg', {}), [k]: l + 1 }); applyUpgrades(); const g = $('shopGrid'), y = g.scrollTop; buildShop(); g.scrollTop = y;
+  const r = g.querySelector(`[data-up="${k}"]`); if (r) { r.closest('.upr').classList.add('bump'); r.focus(); }
+}
+const icon = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${p}</svg>`;
+function upgradesBody() {
+  const n = UPGRADES.reduce((a, u) => a + upLv(u.k), 0), all = UPGRADES.length * UP_MAX;
+  return head('BOARD UPGRADES', `${n} / ${all}`) + '<p class="upsay">They work on every board you own, in practice and in 1 VS 1.</p><div class="rows">' + UPGRADES.map((u) => {
+    const l = upLv(u.k), max = l >= UP_MAX, c = UP_COST[l], can = wallet() >= c;
+    return `<div class="upr"><span class="pic">${icon(u.i)}</span><span class="ptx"><b>${u.name}</b><small>${u.say}</small><span class="pips" role="img" aria-label="Level ${l} of ${UP_MAX}">${UP_COST.map((_, i) => `<i class="${i < l ? 'full' : ''}"></i>`).join('')}</span><span class="val mono">${u.t(u.v(l))}${max ? '' : `<em>→ ${u.t(u.v(l + 1))}</em>`}</span></span>${max ? '<span class="cprice maxed">MAX</span>' : `<button class="cprice${can ? '' : ' poor'}" data-up="${u.k}" aria-label="Upgrade ${u.name.toLowerCase()} for ${c} coins">${coinsTxt(c)}</button>`}</div>`; }).join('') + '</div>';
+}
+// ---- the pass: experience for points, for finishing and for winning
+const XP = { finish: 50, win: 150, per: 10 }, passNeed = (t) => 260 + 40 * t; // t: the tier he is working on, 1 to 20
+const PASS = [['coins', 100], ['gems', 30], ['coins', 150], ['gems', 40], ['smoke', 's_violet'], ['coins', 200], ['gems', 50], ['coins', 200], ['gems', 60], ['trail', 't_gold'], ['coins', 250], ['gems', 70], ['coins', 300], ['gems', 80], ['board', 'b_tiger'], ['coins', 350], ['gems', 100], ['coins', 400], ['gems', 150], ['outfit', 'o_dino_ice']];
+const passAt = (xp = store.get('xp', 0)) => { let t = 0; while (t < PASS.length && xp >= passNeed(t + 1)) xp -= passNeed(++t); return { tier: t, xp: t < PASS.length ? xp : 0, need: t < PASS.length ? passNeed(t + 1) : 0 }; };
+const passTaken = () => store.get('passGot', []), passReady = () => { const g = passTaken(), t = passAt().tier; return PASS.map((_, i) => i + 1).filter((i) => i <= t && !g.includes(i)); };
+const passName = ([k, v]) => k === 'coins' ? `${v} COINS` : k === 'gems' ? `${v} DIAMONDS` : shopItem(k, v).name;
+function addXp(n) { const a = passAt().tier; store.set('xp', store.get('xp', 0) + n); return passAt().tier - a; }
+function claimPass(list) {
+  audio.init(); const got = passTaken(); let coins = 0, gem = 0; const items = [];
+  for (const t of list) { if (got.includes(t) || t > passAt().tier) continue; got.push(t); const [k, v] = PASS[t - 1]; if (k === 'coins') coins += v; else if (k === 'gems') gem += v; else { const own = owned(), it = shopItem(k, v); if (own.has(v)) coins += Math.round(it.price / 2); else { store.set('owned', [...own, v]); items.push([k, it]); } } }
+  store.set('passGot', got); if (coins) store.set('wallet', wallet() + coins); if (gem) addGems(gem); [660, 880, 1175, 1568].forEach((f, i) => setTimeout(() => audio.beep(f, .1, 'triangle', .25), i * 70));
+  const g = $('shopGrid'), y = g.scrollTop; buildShop(); g.scrollTop = y;
+  const box = (h, a, b, c) => `<div class="item" style="--r:${c}"><span class="pic">${h}</span><span class="slb">${a}</span><b>${b}</b></div>`;
+  const close = crateBox(`<div class="sh"><h2 id="crateTitle">CLAIMED</h2><span class="slb">BATTLE PASS</span></div>` + grid((coins ? box('<i class="cn bigi"></i>', 'COINS', '+' + num(coins), '#ffb52e') : '') + (gem ? box('<i class="gm bigi"></i>', 'DIAMONDS', '+' + num(gem), '#38bdf8') : '') + items.map(([k, it]) => box(itemPic(it, false, k), CAT_NAME[k], it.name, RARITY(it.price)[1])).join('')) + `<div class="infoot"><button class="sbuy alt half" id="crateDone">DONE</button>${items.length ? '<button class="sbuy half" id="crateWear">EQUIP</button>' : ''}</div>`);
+  if ($('crateWear')) $('crateWear').onclick = () => { close(); wearItems(Object.fromEntries(items.map(([k, it]) => [k, it.id]))); };
+}
+const passBar = (p = passAt()) => `<span class="xpb"><i style="width:${p.need ? (100 * p.xp / p.need).toFixed(1) : 100}%"></i></span>`;
+function passBody() {
+  const p = passAt(), got = passTaken();
+  return `<div class="pshead"><span class="ptn"><small>TIER</small>${p.tier}</span><span class="ptx"><b>SEASON 1 · FREE PASS</b>${passBar(p)}<small>${p.need ? `${num(p.xp)} / ${num(p.need)} XP to tier ${p.tier + 1}` : 'Every tier is open'}</small></span></div>`
+    + `<p class="upsay"><b>+${XP.finish} XP</b> for a finished run · <b>+${XP.win} XP</b> for a 1 VS 1 win · <b>+1 XP</b> for every ${XP.per} points</p><div class="ptrack">`
+    + PASS.map(([k, v], i) => { const t = i + 1, open = t <= p.tier, done = got.includes(t), it = k !== 'coins' && k !== 'gems' && shopItem(k, v);
+      return `<div class="ptier${open ? ' open' : ''}${done ? ' done' : ''}${it ? ' big' : ''}"${it ? ` style="--r:${RARITY(it.price)[1]}"` : ''}><span class="num">${t}</span><span class="pic">${it ? itemPic(it, false, k) : `<i class="${k === 'gems' ? 'gm' : 'cn'}"></i>`}</span><span class="ptx"><b>${passName([k, v])}</b><small>${it ? CAT_NAME[k] + (it.pass ? ' · only in the pass' : '') : open ? 'Reward' : 'Locked'}</small></span>${done ? `<span class="got">${ICON_OK}</span>` : open ? `<button class="cprice" data-claim="${t}">CLAIM</button>` : `<span class="lock" role="img" aria-label="Locked">${icon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>')}</span>`}</div>`; }).join('') + '</div>';
+}
+// what a run paid, written on the results pages
+const earnTxt = (p, bonus = 0) => `<span><i class="cn"></i>+${num(p.earned + bonus)}</span><span><i class="gm"></i>+${num(p.gems)}</span><span class="xp">+${num(p.xp)} XP</span><button class="xprow" data-pass>${p.tiers ? `<b>TIER ${passAt().tier} REACHED · CLAIM</b>` : `<b>BATTLE PASS · TIER ${passAt().tier}</b>`}${passBar()}</button>`;
+function homePass() {
+  const p = passAt(), n = passReady().length; $('gemMenu').textContent = num(gems()); $('mPass').innerHTML = `<span class="pt">${p.tier}</span><span class="px"><b>BATTLE PASS</b>${passBar(p)}<small>${p.need ? `${num(p.xp)} / ${num(p.need)} XP` : 'COMPLETE'}</small></span>${n ? `<em>${n} TO CLAIM</em>` : CHEV}`;
+}
+applyUpgrades();
 // the shop, the locker and the crates: rider on stage, a white sheet under him, and a dock at the bottom
 let shopView = 'week', shopPick = null, shopPack = null, gearCat = null, crateSel = 0;
-const SECTIONS = [['week', 'WEEKLY'], ['today', 'TODAY'], ['packs', 'BUNDLES'], ['flags', 'FLAGS'], ['coins', 'COINS']];
+const SECTIONS = [['week', 'WEEKLY'], ['today', 'TODAY'], ['packs', 'BUNDLES'], ['flags', 'FLAGS'], ['coins', 'EARN']];
 const DOCK = [['week', 'SHOP', '<svg viewBox="0 0 24 24"><path d="M4 11v9h16v-9M3 9l2-5h14l2 5a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'],
   ['gear', 'LOCKER', '<svg viewBox="0 0 24 24"><circle cx="14" cy="4.500" r="2" fill="currentColor"/><path d="M13 8l-4 3 4 3-1 4M13 8l3 3 3 1M3 17l15 4.500c1.500.4 2.500 0 3-1" fill="none" stroke="currentColor" stroke-width="2"/></svg>'],
+  ['up', 'UPGRADES', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 21V9M6 14l6-6 6 6M5 4h14"/></svg>'], ['pass', 'PASS', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16v4a2 2 0 000 4v4H4v-4a2 2 0 000-4zM12 9l1 2.200 2.300.200-1.700 1.600.500 2.300-2.100-1.200-2.100 1.200.500-2.300-1.700-1.600 2.300-.200z"/></svg>'],
   ['crates', 'CRATES', '<svg viewBox="0 0 24 24"><path d="M4 8v12h16V8M3 4h18v4H3zM9 12h6" fill="none" stroke="currentColor" stroke-width="2"/></svg>']];
 const CAT_NAME = { board: 'Board', outfit: 'Suit', goggle: 'Goggles', smoke: 'Drift smoke', trail: 'Snow trail', finish: 'Finish' };
 const CHEV = '<svg class="go" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
@@ -3165,6 +3315,7 @@ function openView(v, cat) {
   shopView = v; gearCat = cat || null; shopPick = shopPack = null; shopCat = cat || 'outfit';
   if (cat) shopPick = equipped()[cat];
   if (v === 'week' || v === 'packs') { shopPack = weekPack(); shopCat = 'smoke'; }
+  if (v === 'up') shopCat = 'board'; if (v === 'pass') shopPick = 'o_dino_ice';
   if (v === 'today') { const d = dailyDeals()[0]; shopCat = d.c; shopPick = d.it.id; }
   if (v === 'flags') { shopCat = 'board'; shopPick = SHOP.board.items.find((i) => i.flag).id; }
   buildShop(); $('shopGrid').scrollTop = 0; const on = $('shopGrid').querySelector('.pill.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -3194,16 +3345,16 @@ function weekRow() {
 }
 const head = (t, r = '') => `<div class="sh"><h2>${t}</h2><span class="slb">${r}</span></div>`;
 const grid = (h) => `<div class="igrid">${h}</div>`;
-// ---- crates: a board and a bonus item, bought with coins. The odds below are the ones really used, and they are shown to the player.
+// ---- crates: a board and a bonus item, opened with diamonds. The odds below are the ones really used, and they are shown to the player.
 const TIERS = ['RARE', 'EPIC', 'EXOTIC', 'LEGENDARY', 'MYTHIC'];
-const CRATES = [[500, 70, 20, 7, 2.5, .5], [750, 0, 75, 17, 6.5, 1.5], [1050, 0, 0, 78, 18, 4], [1500, 0, 0, 0, 90, 10], [1995, 0, 0, 0, 0, 100]].map(([price, ...odds], i) => ({ name: TIERS[i], price, odds, sub: i < 4 ? 'OR BETTER · 2 ITEMS' : '2 ITEMS' }));
+const CRATES = [[100, 70, 20, 7, 2.5, .5], [160, 0, 75, 17, 6.5, 1.5], [240, 0, 0, 78, 18, 4], [350, 0, 0, 0, 90, 10], [500, 0, 0, 0, 0, 100]].map(([price, ...odds], i) => ({ name: TIERS[i], price, odds, sub: i < 4 ? 'OR BETTER · 2 ITEMS' : '2 ITEMS' }));
 const tierOf = (it) => TIERS.indexOf(RARITY(it.price)[0]);
 const cratePool = (t, board) => Object.entries(SHOP).filter(([c]) => (c === 'board') === board).flatMap(([c, v]) => v.items.filter((i) => i.price > 0 && !i.pack && !i.flag && tierOf(i) === t).map((it) => [c, it]));
 const rollTier = (odds) => { let r = Math.random() * 100; for (let i = 0; i < TIERS.length; i++) if ((r -= odds[i]) < 0) return i; return odds.findLastIndex((o) => o > 0); };
 const CRATE_COLS = [['#1565c0', '#0d4b94', '#f5f9ff'], ['#8b45e0', '#5b21a6', '#f3eaff'], ['#38bdf8', '#0284c7', '#f5fdff'], ['#f5a623', '#b86a06', '#fff6e0'], ['#c22536', '#7a0f1e', '#ffe3c2']];
 const cratePic = (i) => { const [a, b, w] = CRATE_COLS[i]; return `<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M8 20l30-10 34 8-30 11z" fill="${w}"/><path d="M8 20l34 9v27L8 45z" fill="${a}"/><path d="M42 29l30-11v26L42 56z" fill="${b}"/><path d="M8 28l34 9v7L8 35z" fill="${w}"/><path d="M42 37l30-11v7L42 44z" fill="${w}" opacity=".85"/><path d="M8 20l34 9 30-11M42 29v27" stroke="#0a1628" stroke-width="1.500" fill="none"/><path d="M22 27l4 1v6l-4-1z" fill="#0a1628"/></svg>`; };
 function openCrate(i) {
-  audio.init(); const c = CRATES[i]; crateSel = i; if (!pay(c.price, [])) { openView('coins'); return; }
+  audio.init(); const c = CRATES[i]; crateSel = i; if (!pay(c.price, [], true)) { openView('coins'); return; }
   let back = 0; const won = [true, false].map((board) => { // something new if there is any left in that tier; otherwise half its price comes back
     const t = rollTier(c.odds), own = owned(), all = cratePool(t, board), fresh = all.filter(([, it]) => !own.has(it.id)), l = fresh.length ? fresh : all, [cat, it] = l[Math.random() * l.length | 0];
     if (fresh.length) store.set('owned', [...own, it.id]); else back += Math.round(it.price / 2);
@@ -3228,36 +3379,37 @@ function crateInside() {
   crateBox(`<div class="sh"><h2 id="crateTitle">WHAT'S INSIDE?</h2></div><p>Every crate holds 1 board and 1 bonus item. Each one is drawn on its own with these chances:</p><table><tr class="slb"><th>CRATE</th>${TIERS.map((t) => `<th>${t}</th>`).join('')}</tr>${CRATES.map((c) => `<tr><td class="ar">${c.name}</td>${c.odds.map((o) => `<td>${o}%</td>`).join('')}</tr>`).join('')}</table>${TIERS.map((t, i) => `<p><b>${t}:</b> ${names(i)}</p>`).join('')}<p>You get an item you don't own yet whenever there is one left. If not, half its price comes back in coins. Flags and weekly packs are not in crates.</p><button class="sbuy half" id="crateDone">CLOSE</button>`);
 }
 function cratesBody() {
-  const c = CRATES[crateSel], short = c.price - wallet();
+  const c = CRATES[crateSel], short = c.price - gems();
   return `<div class="odds">${TIERS.map((t, i) => `<div class="t${i}">${t}<b>${c.odds[i]}%</b></div>`).join('')}</div><p style="margin:0;font-weight:700">Guaranteed: 1 board + 1 bonus item</p><div class="rows" style="gap:12px">`
-    + CRATES.map((k, i) => `<div class="crate t${i}${i === crateSel ? ' sel' : ''}" data-crate="${i}">${i === 2 ? '<span class="pop slb">POPULAR</span>' : ''}${cratePic(i)}<span class="cx"><h2>${k.name}</h2><span class="slb">${k.sub}</span></span><button class="cprice" data-open="${i}" aria-label="Open the ${k.name.toLowerCase()} crate for ${k.price} coins">${coinsTxt(k.price)}</button></div>`).join('')
-    + `</div><div class="infoot">${short > 0 ? `<button class="sbuy half" data-go="coins">GET COINS · NEED ${num(short)}</button>` : `<button class="sbuy half" data-open="${crateSel}">OPEN ${c.name}</button>`}<button class="sbuy alt half" id="crateIn">WHAT'S INSIDE?</button></div>`;
+    + CRATES.map((k, i) => `<div class="crate t${i}${i === crateSel ? ' sel' : ''}" data-crate="${i}">${i === 2 ? '<span class="pop slb">POPULAR</span>' : ''}${cratePic(i)}<span class="cx"><h2>${k.name}</h2><span class="slb">${k.sub}</span></span><button class="cprice" data-open="${i}" aria-label="Open the ${k.name.toLowerCase()} crate for ${k.price} diamonds">${gemsTxt(k.price)}</button></div>`).join('')
+    + `</div><div class="infoot">${short > 0 ? `<button class="sbuy half" data-go="coins">GET DIAMONDS · NEED ${num(short)}</button>` : `<button class="sbuy half" data-open="${crateSel}">OPEN ${c.name}</button>`}<button class="sbuy alt half" id="crateIn">WHAT'S INSIDE?</button></div>`;
 }
 function shopBody() {
   const own = owned(), eq = equipped();
-  if (shopView === 'crates') return cratesBody();
+  if (shopView === 'crates') return cratesBody(); if (shopView === 'up') return upgradesBody(); if (shopView === 'pass') return passBody();
   if (shopView === 'gear' && gearCat) return `<div class="sh" style="align-items:center"><h2>${CAT_NAME[gearCat]}</h2><button class="sback" data-go="gear">BUILD SHEET</button></div>` + grid(byPrice(SHOP[gearCat].items.filter((i) => hasItem(i, own) || !(i.pack || i.flag))).map((i) => itemCard(gearCat, i, false, false)).join(''));
   if (shopView === 'gear') { const cr = career(), r = rankOf(cr.pts), k = r.next ? Math.floor((cr.pts - r.at) / (r.next[0] - r.at) * 3) : 3;
     return head('BUILD SHEET', 'TAP A PART TO CHANGE IT') + `<button class="part me" id="gearMe"><span class="pic"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM10 7V3h4v4M13.500 12H18M13.500 15.500H17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.500" cy="12.500" r="1.800" fill="currentColor"/><path d="M5.800 17.500c.4-3 5-3 5.400 0z" fill="currentColor"/></svg></span><span class="ptx"><span class="slb">YOUR PROFILE</span><b>${r.name}</b></span><span class="rings" role="img" aria-label="${k} of 3 steps to the next rank">${[0, 1, 2].map((i) => `<i class="${i < k ? 'full' : ''}"></i>`).join('')}</span>${CHEV}</button><div class="rows">`
       + Object.keys(SHOP).map((c) => { const it = shopItem(c, eq[c]); return `<button class="part" data-part="${c}"><span class="pic">${itemPic(it, false, c)}</span><span class="ptx"><span class="slb">${CAT_NAME[c]}</span><b>${it.name}</b></span><span class="tier slb">${it.pack ? 'PACK' : it.flag ? 'FLAG' : RARITY(it.price)[0]}</span>${CHEV}</button>`; }).join('') + '</div>'; }
   const pills = `<div class="pills" role="tablist" aria-label="Shop categories">${SECTIONS.map(([k, n]) => `<button class="pill${k === shopView ? ' on' : ''}" role="tab" aria-selected="${k === shopView}" data-go="${k}">${n}</button>`).join('')}</div>`;
-  if (shopView === 'week') return pills + packCard(weekPack()) + '<div class="infoot" id="inFoot"></div>' + head('IN THE PACK', 'TAP TO TRY IT ON') + grid(Object.entries(weekPack().items).map(([c, id]) => itemCard(c, shopItem(c, id))).join(''));
+  if (shopView === 'week') return pills + itemCard('outfit', shopItem('outfit', 'o_dino'), true).replace('Suit · MYTHIC', 'NEW SUIT · MYTHIC') + packCard(weekPack()) + '<div class="infoot" id="inFoot"></div>' + head('IN THE PACK', 'TAP TO TRY IT ON') + grid(Object.entries(weekPack().items).map(([c, id]) => itemCard(c, shopItem(c, id))).join(''));
   if (shopView === 'today') { const [f, ...rest] = dailyDeals(); return pills + weekRow() + head("TODAY'S SHOP", 'NEW IN ' + tick(dayEnd())) + itemCard(f.c, f.it, true) + grid(rest.map((d) => itemCard(d.c, d.it)).join('')); }
   if (shopView === 'packs') { const l = [...PACKS].sort((a, b) => packIn(a) - packIn(b)); return pills + packCard(l[0]) + head('COMING UP', 'TAP TO TRY IT ON') + l.slice(1).map((p) => packCard(p, true)).join(''); }
   if (shopView === 'flags') return pills + head('FLAG BOARDS', 'RIDE YOUR COLOURS') + grid(SHOP.board.items.filter((i) => i.flag).map((i) => itemCard('board', i, false, false)).join(''));
   const way = (t, s, n) => `<div class="way"><i class="cn"></i><div><b>${t}</b>${s}</div><strong>${n}</strong></div>`;
-  return pills + head('WIN COINS', `${num(career().earned)} WON SO FAR`) + way('Finish a run', 'Every time you cross the finish line', '+20') + way('Pick up coins', 'For each coin you ride through', '+5') + way('Drift', 'For every 40 drift points in a finished run', '+1');
+  const gway = (t, a, n) => way(t, a, n).replace('"cn"', '"gm"'); return pills + head('WIN DIAMONDS', `${num(gems())} IN YOUR POCKET`) + gway('Score points', 'For every 50 points in a finished run', '+1') + gway('Win 1 VS 1', 'For every race you win online', '+15') + gway('Battle pass', 'Waiting in the tiers', '580') + head('WIN COINS', `${num(career().earned)} WON SO FAR`) + way('Finish a run', 'Every time you cross the finish line', '+20') + way('Pick up coins', 'For each coin you ride through', '+5') + way('Drift', 'For every 40 drift points in a finished run', '+1');
 }
 function buildShop() {
-  const gear = shopView === 'gear', crates = shopView === 'crates', click = () => audio.beep(900, .04, 'sine', .12), g = $('shopGrid');
-  $('shopTitle').textContent = gear ? 'LOCKER' : crates ? 'CRATES' : 'SHOP'; $('shopNew').classList.toggle('hidden', gear || crates); $('walletBox').classList.toggle('hidden', gear && !gearCat); $('toCrates').classList.toggle('hidden', !gear || !!gearCat); $('walletShop').textContent = num(wallet());
+  const gear = shopView === 'gear', crates = shopView === 'crates', page = gear || crates || shopView === 'up' || shopView === 'pass', click = () => audio.beep(900, .04, 'sine', .12), g = $('shopGrid');
+  $('shopTitle').textContent = gear ? 'LOCKER' : crates ? 'CRATES' : shopView === 'up' ? 'UPGRADES' : shopView === 'pass' ? 'BATTLE PASS' : 'SHOP'; $('shopNew').classList.toggle('hidden', page); $('gemShop').textContent = num(gems()); $('walletBox').classList.toggle('hidden', gear && !gearCat); $('toCrates').classList.toggle('hidden', !gear || !!gearCat); $('walletShop').textContent = num(wallet());
   document.querySelector('.shopbox').classList.toggle('lk', gear);
-  $('shopMain').innerHTML = DOCK.map(([k, n, i]) => { const on = k === (gear || crates ? shopView : 'week'); return `<button class="dtab${k === 'gear' ? ' lk' : ''}${on ? ' on' : ''}"${on ? ' aria-current="page"' : ''} data-go="${k}">${i}${n}</button>`; }).join('');
+  $('shopMain').innerHTML = DOCK.map(([k, n, i]) => { const on = k === (page ? shopView : 'week'); return `<button class="dtab${k === 'gear' ? ' lk' : ''}${on ? ' on' : ''}"${on ? ' aria-current="page"' : ''} data-go="${k}">${i}${n}${k === 'pass' && passReady().length ? `<span class="dot">${passReady().length}</span>` : ''}</button>`; }).join('');
   g.innerHTML = shopBody();
   $('shop').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => { click(); openView(b.dataset.go); });
   $('toCrates').onclick = () => { click(); openView('crates'); };
   g.querySelectorAll('[data-part]').forEach((b) => b.onclick = () => { click(); openView('gear', b.dataset.part); });
   if ($('gearMe')) $('gearMe').onclick = () => $('profileBtn').click();
+  g.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => { audio.init(); buyUpgrade(b.dataset.up); }); g.querySelectorAll('[data-claim]').forEach((b) => b.onclick = () => claimPass([+b.dataset.claim]));
   if ($('crateIn')) $('crateIn').onclick = () => { click(); crateInside(); };
   g.querySelectorAll('[data-crate]').forEach((b) => b.onclick = () => { click(); crateSel = +b.dataset.crate; const y = g.scrollTop; buildShop(); g.scrollTop = y; });
   g.querySelectorAll('[data-open]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openCrate(+b.dataset.open); });
@@ -3275,29 +3427,31 @@ function buildSpot() {
   if (pk) {
     title = pk === weekPack() ? '' : pk.name; col = pk.tint; look = { ...eq, ...pk.items }; act = () => packClick(pk);
     btn = Object.entries(pk.items).every(([c, id]) => eq[c] === id) ? done : hasPack(pk, own) ? '<button class="sbuy" id="spotBtn">EQUIP ALL</button>' : packIn(pk) ? `<button class="sbuy done" disabled>STARTS IN ${tick(packStart(pk))}</button>` : buy(pk.price);
+  } else if (shopView === 'pass') { const r = passReady(); title = it.name; col = '#38bdf8'; look = { ...eq, outfit: it.id }; btn = `<button class="sbuy" id="spotBtn">${r.length ? `CLAIM ${r.length > 1 ? 'ALL ' + r.length : 'REWARD'}` : 'RIDE FOR XP'}</button>`; act = () => r.length ? claimPass(r) : $('playBtn').click();
   } else if (it) {
     title = it.name; col = RARITY(it.price)[1]; look = { ...eq, [shopCat]: it.id }; act = () => shopClick(it.id);
     if (eq[shopCat] === it.id) btn = done; else if (hasItem(it, own)) btn = '<button class="sbuy" id="spotBtn">EQUIP</button>';
+    else if (it.pass) { btn = '<button class="sbuy" id="spotBtn">IN THE BATTLE PASS</button>'; act = () => openView('pass'); }
     else if (it.pack) { btn = buy(weekPack().price); act = () => packClick(weekPack()); }
     else btn = buy(priceNow(it), it.price);
   } else { title = shopView === 'gear' ? 'RIDER' : ''; col = shopView === 'crates' ? ['#4aa3ff', '#a96bff', '#38d0f5', '#ffb52e', '#ff5a6a'][crateSel] : '#4aa3ff'; if (shopView === 'coins') { btn = '<button class="sbuy" id="spotBtn">RIDE FOR COINS</button>'; act = () => $('playBtn').click(); } }
   g.querySelectorAll('.item[data-id]').forEach((b) => b.classList.toggle('sel', !pk && b.dataset.id === shopPick)); g.querySelectorAll('[data-pack]').forEach((b) => b.classList.toggle('sel', shopView === 'packs' && !!pk && b.dataset.pack === pk.id));
-  const sp = $('shopSpot'), inline = $('inFoot'); sp.style.setProperty('--sr', col);
+  const sp = $('shopSpot'), inline = pk && $('inFoot'); if (!pk && $('inFoot')) $('inFoot').innerHTML = ''; sp.style.setProperty('--sr', col);
   sp.innerHTML = `<div class="stage">${STAGE.ready ? '' : itemPic(it || shopItem('board', look.board), true, it ? shopCat : 'board')}</div>${title ? `<div class="stag"><span>${title}</span></div>` : ''}${shopView === 'gear' && shopCat !== 'smoke' && shopCat !== 'trail' && shopCat !== 'finish' ? lockerInfo(look) : ''}`;
   sp.querySelectorAll('[data-attr]').forEach((b) => b.onclick = () => { audio.beep(900, .04, 'sine', .12); openView('gear', b.dataset.attr); });
   $('shopFoot').innerHTML = inline ? '' : btn; if (inline) inline.innerHTML = btn; if ($('spotBtn')) $('spotBtn').onclick = act; if ($('spotCoins')) $('spotCoins').onclick = () => openView('coins');
   if (STAGE.on) { const el = STAGE.r.domElement; sp.querySelector('.stage').append(el); if (el.dataset.seen) el.style.animation = 'none'; else setTimeout(() => { el.dataset.seen = 1; }, 600); applyLook(look, true); } // he tries it on, bought or not
 }
-function pay(price, ids) { // takes the coins and hands the items over; false when there are not enough
-  if (wallet() < price) { audio.beep(150, .15, 'square', .15); toast('Win ' + num(price - wallet()) + ' more coins on the slopes', 'small'); return false; }
-  store.set('wallet', wallet() - price); store.set('owned', [...new Set([...owned(), ...ids])]);
+function pay(price, ids, gem) { // takes the coins and hands the items over; false when there are not enough
+  const have = gem ? gems() : wallet(); if (have < price) { audio.beep(150, .15, 'square', .15); toast('Win ' + num(price - have) + (gem ? ' more diamonds' : ' more coins') + ' on the slopes', 'small'); return false; }
+  store.set(gem ? 'gems' : 'wallet', have - price); store.set('owned', [...new Set([...owned(), ...ids])]);
   [880, 1175, 1568].forEach((f, i) => setTimeout(() => audio.beep(f, .1, 'triangle', .25), i * 70));
   const w = $('walletBox'); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump'); return true;
 }
 function wearItems(o) { store.set('equip', { ...equipped(), ...o }); applyLook(); const g = $('shopGrid'), y = g.scrollTop; buildShop(); g.scrollTop = y; }
 function shopClick(id) {
   audio.init(); const it = shopItem(shopCat, id);
-  if (!hasItem(it)) { if (it.pack || !pay(priceNow(it), [id])) return; } else audio.beep(1200, .05, 'sine', .2);
+  if (!hasItem(it)) { if (it.pack || it.pass || !pay(priceNow(it), [id])) return; } else audio.beep(1200, .05, 'sine', .2);
   wearItems({ [shopCat]: id });
 }
 function packClick(pk) {
@@ -3341,14 +3495,13 @@ function buildRoom(T) {
   const snow = mat({ color: '#f1f6fd', roughness: 1 }), ball = new THREE.SphereGeometry(1, 18, 10), heap = (x, y, z, a, b, c) => { const m = new THREE.Mesh(ball, snow); m.scale.set(a, b, c); m.position.set(x, y, z); m.receiveShadow = true; R.add(m); }; heap(-2.6, .84, -3.24, .75, .07, .1); heap(-1.6, .84, -3.24, .45, .05, .09);
   // lockers
   const steel = mat({ color: '#33475f', roughness: .5, metalness: .35 }), dark = mat({ color: '#1a2534', roughness: .8 }), door = mat({ roughness: .5, metalness: .3, map: tex(256, 900, (x) => { x.fillStyle = '#3d5570'; x.fillRect(0, 0, 256, 900); speck(x, 256, 900, 1800, .12, ['#6f8cab', '#1f2f44']); x.strokeStyle = '#1a2738'; x.lineWidth = 9; x.strokeRect(4, 4, 248, 892); x.strokeStyle = 'rgba(150,180,212,.35)'; x.lineWidth = 3; x.strokeRect(14, 14, 228, 872); for (const y0 of [70, 740]) for (let k = 0; k < 5; k++) { x.fillStyle = '#17222f'; x.fillRect(64, y0 + k * 20, 128, 8); x.fillStyle = 'rgba(160,190,220,.4)'; x.fillRect(64, y0 + k * 20 + 8, 128, 3); } x.fillStyle = '#d9e2ec'; x.fillRect(92, 210, 72, 34); x.fillStyle = '#6c7a8a'; x.fillRect(100, 224, 50, 5); x.fillStyle = '#111a26'; x.fillRect(196, 420, 34, 96); x.fillStyle = '#c4ced9'; x.fillRect(204, 430, 18, 76); x.fillStyle = '#55657a'; x.fillRect(209, 452, 8, 34); }) });
-  const W = .66, H = 2.2, D = .55, Y = .42, Z = -3.2, boots = buildBoot(), pair = (x, y, z, a, s = 1) => [0, 1].forEach((k) => { const m = new THREE.Mesh(boots.geometry(!!k), gearMat), g = new THREE.Group(); m.position.x = k ? .02 : -.02; m.scale.setScalar(s); m.castShadow = true; g.add(m); g.position.set(x, y, z); g.rotation.y = a; R.add(g); });
+  const W = .66, H = 2.2, D = .55, Y = .42, Z = -3.2;
   const stand = (x, y, z, m, lean = 0, turn = 0) => { if (!BOARD_MODEL) return; const b = BOARD_MODEL.clone(true), g = new THREE.Group(), q = new THREE.Group(); b.traverse((o) => { if (o.isMesh) o.material = m; }); b.position.y = -.03; q.add(b); q.rotation.x = -Math.PI / 2; q.rotation.y = 0; g.add(q); g.position.set(x, y + .775, z); g.rotation.set(-lean, Math.PI + turn, 0); R.add(g); };
   for (let i = 0; i < 7; i++) { const x = -.2 + W / 2 + i * W; if (i === 2 || i === 3) { box(W, H, .04, dark, x, Y + H / 2, Z - D / 2); box(.03, H, D, steel, x - W / 2, Y + H / 2, Z); if (i === 3) box(.03, H, D, steel, x + W / 2, Y + H / 2, Z); box(W, .04, D, steel, x, Y + H, Z); box(W, .03, D, steel, x, Y + 1.78, Z); continue; } box(W - .012, H, D, [steel, steel, steel, steel, door, steel], x, Y + H / 2, Z); }
   box(W * 7, .06, .62, wood, -.2 + W * 3.5, Y - .03, Z + .04); for (let i = 0; i <= 7; i++) box(.05, Y - .06, .5, steel, -.2 + i * W, (Y - .06) / 2, Z); box(W * 7, .06, D, steel, -.2 + W * 3.5, Y + H + .03, Z);
   const art = (id) => new THREE.MeshStandardMaterial({ map: artTex(id), vertexColors: true, side: THREE.DoubleSide, roughness: .6 }); stand(-.2 + W * 2.5, Y, Z + .06, art('classic'), .04); stand(-.2 + W * 3.5, Y, Z + .06, art('glacier'), .04); stand(-.98, .02, -3.12, art('wave'), .12, .1);
-  pair(-.2 + W * 1.45, 0, Z + .05, .2); pair(-.2 + W * 4.5, 0, Z + .05, -.25);
   // bench under the window
-  box(2.1, .07, .42, wood, -2.45, .5, -2.55); for (const x of [-3.35, -1.55]) { box(.08, .47, .36, steel, x, .235, -2.55); } box(1.8, .05, .05, steel, -2.45, .2, -2.55); heap(-2.8, .535, -2.55, .5, .035, .17); heap(-1.9, .535, -2.58, .3, .025, .13); pair(-2.6, 0, -2.5, .5);
+  box(2.1, .07, .42, wood, -2.45, .5, -2.55); for (const x of [-3.35, -1.55]) { box(.08, .47, .36, steel, x, .235, -2.55); } box(1.8, .05, .05, steel, -2.45, .2, -2.55); heap(-2.8, .535, -2.55, .5, .035, .17); heap(-1.9, .535, -2.58, .3, .025, .13);
   // warm strip lights
   const glow = new THREE.MeshBasicMaterial({ color: '#ffdca8' }); for (const [w, x] of [[2.2, .95], [2.2, 3.4]]) box(w, .035, .05, glow, x, 2.9, -3.42).castShadow = false; for (const [x, z] of [[-1.05, -.6], [1.05, -.6], [-1.05, -2.2], [1.05, -2.2]]) { const m = new THREE.Mesh(new THREE.CircleGeometry(.09, 20), glow); m.rotation.x = Math.PI / 2; m.position.set(x, 3.34, z); R.add(m); }
   // the turntable
@@ -3371,7 +3524,7 @@ function applyStand(t, k) {
   for (const [s, g] of [['l', 1], ['r', -1]]) { setBone('upperarm_' + s, X, .04 + br * .01, Z, -g * (.36 + br * .012)); setBone('lowerarm_' + s, X, -.34, Z, -g * .06); }
   SK.model.updateMatrixWorld(true);
 }
-const SUIT_SAY = { o_race: 'Classic racing suit worn by the team. Built for speed and downhill precision.', o_black: 'All black, no logos. For riders who let the clock do the talking.', o_navy: 'Deep navy with bright side panels. Quiet, sharp and quick.', o_arctic: 'White as fresh powder with ice blue panels.', o_red: 'Mountain rescue red. Nobody will miss you on the hill.', o_hivis: 'Bright orange that cuts through any snowstorm.', o_forest: 'Pine green for runs between the trees.', o_royal: 'Royal purple for riders at the top of the board.', o_night: 'Midnight purple with moonlight panels.', o_lava: 'Black rock and glowing ember.', o_frost: 'Frozen blue with white frost panels.', o_candy: 'Pink and mint. Sweet to look at, hard to catch.' };
+const SUIT_SAY = { o_dino: 'Scales, spikes and a tail that swings through every turn. The mountain just got older.', o_dino_ice: 'A cold blooded racer from the last ice age. Only the battle pass has it.', o_race: 'Classic racing suit worn by the team. Built for speed and downhill precision.', o_black: 'All black, no logos. For riders who let the clock do the talking.', o_navy: 'Deep navy with bright side panels. Quiet, sharp and quick.', o_arctic: 'White as fresh powder with ice blue panels.', o_red: 'Mountain rescue red. Nobody will miss you on the hill.', o_hivis: 'Bright orange that cuts through any snowstorm.', o_forest: 'Pine green for runs between the trees.', o_royal: 'Royal purple for riders at the top of the board.', o_night: 'Midnight purple with moonlight panels.', o_lava: 'Black rock and glowing ember.', o_frost: 'Frozen blue with white frost panels.', o_candy: 'Pink and mint. Sweet to look at, hard to catch.' };
 // name, tier and gear buttons written over the room
 function lockerInfo(look) {
   const c = gearCat || 'outfit', it = shopItem(c, shopPick && shopCat === c ? shopPick : look[c]), eq = equipped()[c] === it.id;
@@ -3547,6 +3700,7 @@ $('profileBtn').onclick = () => { audio.init(); buildProfile(); showScreen('prof
 $('chipRank').onclick = () => $('profileBtn').click();
 $('homeBtn').onclick = () => { if ($('menu').classList.contains('hidden')) openMenu(); };
 const goShop = (v) => { audio.init(); showScreen('shop'); openView(v); };
+$('mUp').onclick = () => goShop('up'); $('mPass').onclick = () => goShop('pass'); $('gemChip').onclick = () => goShop('crates'); for (const e of ['resEarn', 'vsEarn']) $(e).onclick = (ev) => { if (ev.target.closest('[data-pass]')) { openMenu(); goShop('pass'); } };
 $('mCrates').onclick = () => goShop('crates'); $('mLocker').onclick = () => goShop('gear'); $('mPack').onclick = () => goShop('week'); $('mShop').onclick = () => $('shopBtn').click(); $('mProfile').onclick = () => $('profileBtn').click();
 $('coinChip').onclick = () => { audio.init(); showScreen('shop'); openView('coins'); };
 $('menuBtnHud').onclick = () => (S.mode === 'run' || S.mode === 'countdown' ? pauseGame() : openMenu());
