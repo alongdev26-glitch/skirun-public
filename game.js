@@ -1787,6 +1787,10 @@ const SHOP = {
     { id: 'o_candy', name: 'Bubble Pop', price: 400, pack: 1, j: '#ff6fa8', m: '#7fe0d2' },
     { id: 'o_dino', name: 'Dino Racer', price: 1500, j: '#3f6b2a', m: '#e9d9a6', dino: ['#477a2c', '#ead9a4', '#ff7a1a'] },
     { id: 'o_dino_ice', name: 'Ice Raptor', price: 1500, pack: 1, pass: 1, j: '#2f6f9e', m: '#e8f4fb', dino: ['#2c7fb8', '#e6f3fb', '#7ff0ff'] },
+    { id: 'o_dino_sand', name: 'Desert Raptor', price: 900, j: '#b98a4a', m: '#f3e6c8', dino: ['#b07f3c', '#f1e2bd', '#7a3b1c'] },
+    { id: 'o_dino_lava', name: 'Magma Rex', price: 1200, j: '#8e2018', m: '#ffb347', dino: ['#a3261a', '#e8b98a', '#ffb01f'] },
+    { id: 'o_dino_night', name: 'Night Fang', price: 1200, j: '#2b2740', m: '#b7a6ff', dino: ['#383350', '#a59fc4', '#b04cff'] },
+    { id: 'o_dino_gold', name: 'Golden Rex', price: 2500, j: '#c9941e', m: '#fff0c0', dino: ['#d79a1a', '#fff1cc', '#fffaf0'] },
   ] },
   goggle: { tab: 'GOGGLES', items: [
     { id: 'g_none', name: 'Team Teal', price: 0, orig: 1, l: '#45dfd0', l2: '#2a5bd8', f: '#f1f6fc', s: '#26345c' },
@@ -3222,7 +3226,7 @@ const gogglePic = (it) => `<img class="opic gog" src="assets/goggles/${it.id}.we
 const smokePic = (it) => { const c = it.rainbow ? ['#ff8a95', '#ffd45e', '#6be8b4', '#7cb8ff', '#c9a3ff'] : [it.cols[0], it.cols[1], it.cols[2] || it.cols[0]], P = [[24, 46, 15], [96, 47, 14], [42, 34, 18], [78, 33, 19], [60, 24, 17], [60, 46, 20], [106, 26, 5], [14, 25, 4]];
   return `<svg class="gpic" viewBox="0 0 120 70"><defs>${c.map((k, i) => `<radialGradient id="k${it.id}${i}" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${k}"/><stop offset="1" stop-color="${k}"/></radialGradient>`).join('')}</defs><ellipse cx="60" cy="63" rx="46" ry="4" fill="#000" opacity=".22"/>${P.map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#k${it.id}${i % c.length})" stroke="rgba(10,30,66,.14)"/>`).join('')}</svg>`; };
 const trailPic = (it) => `<svg class="gpic" viewBox="0 0 120 70"><defs><linearGradient id="q${it.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcebfb"/><stop offset="1" stop-color="#fff"/></linearGradient><clipPath id="r${it.id}"><rect x="3" y="3" width="114" height="64" rx="10"/></clipPath></defs><g clip-path="url(#r${it.id})"><path d="M0 0h120v70H0z" fill="url(#q${it.id})"/><path d="M14 78C16 44 92 52 84 26 80 12 62 10 58-4" fill="none" stroke="#a9c3e2" stroke-width="17"/><path d="M14 78C16 44 92 52 84 26 80 12 62 10 58-4" fill="none" stroke="${it.c}" stroke-width="13"/><path d="M14 78C16 44 92 52 84 26 80 12 62 10 58-4" fill="none" stroke="#fff" stroke-width="2.500" opacity=".55"/></g></svg>`;
-const outfitPic = (it) => `<img class="opic" src="assets/shop/${it.id}.webp" alt="" draggable="false">`; // photo of the jacket itself in this suit's colour
+const outfitPic = (it) => `<img class="opic" src="assets/shop/${it.id}.webp?v=2" alt="" draggable="false">`; // photo of the jacket itself in this suit's colour
 function itemPic(it, big, cat = shopCat) {
   if (cat === 'board') return BOARD_PICS[it.id] ? `<img class="${big ? '' : 'bpic'}" src="${BOARD_PICS[it.id]}" alt="">` : `<span class="bpic wait"></span>`;
   if (cat === 'goggle') return gogglePic(it);
@@ -3311,7 +3315,19 @@ const packStart = (p) => { const d = new Date(weekEnd()); d.setDate(d.getDate() 
 const hasPack = (p, own = owned()) => Object.values(p.items).every((id) => own.has(id));
 const packWorth = (p) => Object.entries(p.items).reduce((a, [c, id]) => a + shopItem(c, id).price, 0);
 const byPrice = (l) => l.sort((a, b) => a.price - b.price);
+let charSel = null; // the locker asks for the character first, then shows every style of that character
+const CHARS = [['ski', 'SKI RACER', 'Race suits in every colour', (i) => !i.dino, 'o_race'], ['dino', 'DINOSAUR', 'Scales, teeth and a tail', (i) => !!i.dino, 'o_dino']];
+function charsBody(own, eq) {
+  const c = CHARS.find((x) => x[0] === charSel), all = SHOP.outfit.items, now = shopItem('outfit', eq.outfit), show = (i) => hasItem(i, own) || i.pass || !(i.pack || i.flag);
+  if (!c) return `<div class="sh" style="align-items:center"><h2>CHARACTERS</h2><button class="sback" data-go="gear">BUILD SHEET</button></div><div class="chars">` + CHARS.map(([k, n, say, is, pic]) => { const l = all.filter((i) => is(i) && show(i)), on = is(now);
+    return `<button class="char ${k}${on ? ' on' : ''}" data-char="${k}"><span class="pic">${itemPic(on ? now : shopItem('outfit', pic), false, 'outfit')}</span><b>${n}</b><small>${say}</small><span class="st${on ? ' on' : ''}">${l.length} STYLES</span></button>`; }).join('') + '</div>';
+  return `<div class="sh" style="align-items:center"><h2>${c[1]}</h2><button class="sback" data-char="">CHARACTERS</button></div>` + '<div class="styles">' + grid(byPrice(all.filter((i) => c[3](i) && show(i))).map((i) => itemCard('outfit', i, false, false)).join('')) + '</div>';
+}
+function pickChar(k) {
+  charSel = k || null; const c = CHARS.find((x) => x[0] === k), e = equipped().outfit; shopPick = c && !c[3](shopItem('outfit', e)) ? c[4] : e; buildShop(); $('shopGrid').scrollTop = 0;
+}
 function openView(v, cat) {
+  charSel = null;
   shopView = v; gearCat = cat || null; shopPick = shopPack = null; shopCat = cat || 'outfit';
   if (cat) shopPick = equipped()[cat];
   if (v === 'week' || v === 'packs') { shopPack = weekPack(); shopCat = 'smoke'; }
@@ -3322,7 +3338,7 @@ function openView(v, cat) {
 }
 function itemState(c, it, own, eq) {
   const price = priceNow(it);
-  return eq[c] === it.id ? '<span class="st on">EQUIPPED</span>' : hasItem(it, own) ? '<span class="st">OWNED</span>' : it.pack ? '<span class="st">IN THE PACK</span>'
+  return eq[c] === it.id ? '<span class="st on">EQUIPPED</span>' : hasItem(it, own) ? '<span class="st">OWNED</span>' : it.pass ? '<span class="st">IN THE PASS</span>' : it.pack ? '<span class="st">IN THE PACK</span>'
     : `<span class="st buy">${coinsTxt(price)}${price < it.price ? `<s>${num(it.price)}</s>` : ''}</span>`;
 }
 function itemCard(c, it, feat, mixed = true) {
@@ -3387,6 +3403,7 @@ function cratesBody() {
 function shopBody() {
   const own = owned(), eq = equipped();
   if (shopView === 'crates') return cratesBody(); if (shopView === 'up') return upgradesBody(); if (shopView === 'pass') return passBody();
+  if (shopView === 'gear' && gearCat === 'outfit') return charsBody(own, eq);
   if (shopView === 'gear' && gearCat) return `<div class="sh" style="align-items:center"><h2>${CAT_NAME[gearCat]}</h2><button class="sback" data-go="gear">BUILD SHEET</button></div>` + grid(byPrice(SHOP[gearCat].items.filter((i) => hasItem(i, own) || !(i.pack || i.flag))).map((i) => itemCard(gearCat, i, false, false)).join(''));
   if (shopView === 'gear') { const cr = career(), r = rankOf(cr.pts), k = r.next ? Math.floor((cr.pts - r.at) / (r.next[0] - r.at) * 3) : 3;
     return head('BUILD SHEET', 'TAP A PART TO CHANGE IT') + `<button class="part me" id="gearMe"><span class="pic"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM10 7V3h4v4M13.500 12H18M13.500 15.500H17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.500" cy="12.500" r="1.800" fill="currentColor"/><path d="M5.800 17.500c.4-3 5-3 5.400 0z" fill="currentColor"/></svg></span><span class="ptx"><span class="slb">YOUR PROFILE</span><b>${r.name}</b></span><span class="rings" role="img" aria-label="${k} of 3 steps to the next rank">${[0, 1, 2].map((i) => `<i class="${i < k ? 'full' : ''}"></i>`).join('')}</span>${CHEV}</button><div class="rows">`
@@ -3409,6 +3426,7 @@ function buildShop() {
   $('toCrates').onclick = () => { click(); openView('crates'); };
   g.querySelectorAll('[data-part]').forEach((b) => b.onclick = () => { click(); openView('gear', b.dataset.part); });
   if ($('gearMe')) $('gearMe').onclick = () => $('profileBtn').click();
+  g.querySelectorAll('[data-char]').forEach((b) => b.onclick = () => { click(); pickChar(b.dataset.char); });
   g.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => { audio.init(); buyUpgrade(b.dataset.up); }); g.querySelectorAll('[data-claim]').forEach((b) => b.onclick = () => claimPass([+b.dataset.claim]));
   if ($('crateIn')) $('crateIn').onclick = () => { click(); crateInside(); };
   g.querySelectorAll('[data-crate]').forEach((b) => b.onclick = () => { click(); crateSel = +b.dataset.crate; const y = g.scrollTop; buildShop(); g.scrollTop = y; });
@@ -3524,7 +3542,7 @@ function applyStand(t, k) {
   for (const [s, g] of [['l', 1], ['r', -1]]) { setBone('upperarm_' + s, X, .04 + br * .01, Z, -g * (.36 + br * .012)); setBone('lowerarm_' + s, X, -.34, Z, -g * .06); }
   SK.model.updateMatrixWorld(true);
 }
-const SUIT_SAY = { o_dino: 'Scales, spikes and a tail that swings through every turn. The mountain just got older.', o_dino_ice: 'A cold blooded racer from the last ice age. Only the battle pass has it.', o_race: 'Classic racing suit worn by the team. Built for speed and downhill precision.', o_black: 'All black, no logos. For riders who let the clock do the talking.', o_navy: 'Deep navy with bright side panels. Quiet, sharp and quick.', o_arctic: 'White as fresh powder with ice blue panels.', o_red: 'Mountain rescue red. Nobody will miss you on the hill.', o_hivis: 'Bright orange that cuts through any snowstorm.', o_forest: 'Pine green for runs between the trees.', o_royal: 'Royal purple for riders at the top of the board.', o_night: 'Midnight purple with moonlight panels.', o_lava: 'Black rock and glowing ember.', o_frost: 'Frozen blue with white frost panels.', o_candy: 'Pink and mint. Sweet to look at, hard to catch.' };
+const SUIT_SAY = { o_dino_sand: 'Sun baked scales, far from home and faster for it.', o_dino_lava: 'Straight out of the volcano. The snow steams where it lands.', o_dino_night: 'You hear the board first. The teeth come after.', o_dino_gold: 'The king of the mountain, in solid gold scales.', o_dino: 'Scales, spikes and a tail that swings through every turn. The mountain just got older.', o_dino_ice: 'A cold blooded racer from the last ice age. Only the battle pass has it.', o_race: 'Classic racing suit worn by the team. Built for speed and downhill precision.', o_black: 'All black, no logos. For riders who let the clock do the talking.', o_navy: 'Deep navy with bright side panels. Quiet, sharp and quick.', o_arctic: 'White as fresh powder with ice blue panels.', o_red: 'Mountain rescue red. Nobody will miss you on the hill.', o_hivis: 'Bright orange that cuts through any snowstorm.', o_forest: 'Pine green for runs between the trees.', o_royal: 'Royal purple for riders at the top of the board.', o_night: 'Midnight purple with moonlight panels.', o_lava: 'Black rock and glowing ember.', o_frost: 'Frozen blue with white frost panels.', o_candy: 'Pink and mint. Sweet to look at, hard to catch.' };
 // name, tier and gear buttons written over the room
 function lockerInfo(look) {
   const c = gearCat || 'outfit', it = shopItem(c, shopPick && shopCat === c ? shopPick : look[c]), eq = equipped()[c] === it.id;

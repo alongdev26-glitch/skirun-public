@@ -492,7 +492,7 @@
   #pkZoom,#pkWhite{position:fixed;inset:0;overflow:hidden;z-index:40}#pkWhite{z-index:41;pointer-events:none}#pkZoom img{position:absolute;max-width:none;will-change:transform}
   @media(max-width:1020px){.mode2{display:none}#parks h2 svg{display:none}#parks h2{font-size:30px;line-height:44px}}
   #pkList{display:none}#parks.pkside aside{right:0;top:0;bottom:0;justify-content:center;width:clamp(272px,26vw,344px);border-radius:0;border-width:0 0 0 1.5px;padding:70px 16px 16px;box-shadow:-10px 0 30px rgba(4,10,22,.45)}@media(min-width:1600px){#parks.pkside aside{width:420px}}@media(min-width:600px){#parks.pktall #pkList{grid-template-columns:1fr 1fr 1fr 1fr}}
-  #parks.pkbar aside{left:0;right:0;bottom:0;width:auto;height:132px;border-radius:0;border-width:1.5px 0 0;display:grid;grid-template-columns:clamp(190px,27vw,281px) 1fr 250px;grid-template-rows:auto 1fr;column-gap:18px;row-gap:4px;align-items:start;padding:12px 16px}#parks.pkbar .th{grid-area:1/1/3/2;height:105px}#parks.pkbar .t{grid-area:1/2;padding-top:4px}#parks.pkbar #pkTags{grid-area:2/2}#parks.pkbar #pkGo{grid-area:1/3;margin-top:4px}#parks.pkbar #pkFoot{grid-area:2/3;padding-top:6px}
+  #parks.pkbar aside{left:0;right:0;bottom:0;width:auto;height:132px;border-radius:0;border-width:1.5px 0 0;display:grid;grid-template-columns:clamp(190px,27vw,281px) 1fr 250px;grid-template-rows:auto 1fr;column-gap:18px;row-gap:4px;align-items:start;padding:12px 16px}#parks.pkbar .th{grid-area:1/1/3/2;width:100%;height:auto;max-height:105px}#parks.pkbar .t{grid-area:1/2;padding-top:4px}#parks.pkbar #pkTags{grid-area:2/2}#parks.pkbar #pkGo{grid-area:1/3;margin-top:4px}#parks.pkbar #pkFoot{grid-area:2/3;padding-top:6px}
   #parks.pkfew .pkc{display:none}#parks.pkfew #pkPins button{width:44px;height:44px;padding:0;justify-content:center;transform:translate(-50%,-50%);margin:0}#parks.pkfew #pkPins .pkm{width:26px;height:26px}#parks.pkfew #pkPins .on{z-index:2}#parks.pkfew #pkPins .on .pkm{color:#fff;filter:drop-shadow(0 0 3px #1d4ed8) drop-shadow(0 0 5px #1d4ed8)}
   #parks.pkfew #pkPins .on .pkc{display:flex;position:absolute;top:50%;transform:translateY(-50%);pointer-events:none}#parks.pkfew .r .pkc{left:42px}#parks.pkfew .l .pkc{right:42px}
   #parks.pktall header{padding:max(9px,env(safe-area-inset-top)) 12px 9px;gap:8px;background:#0a1628}#parks.pktall #pkBack span{position:absolute;opacity:0}#parks.pktall #pkBack{width:44px;padding:0;justify-content:center}#parks.pktall h2{font-size:clamp(19px,6vw,30px);letter-spacing:.03em}
@@ -528,6 +528,12 @@
   #menu.wide #mTiles{grid-template-columns:repeat(5,1fr);gap:6px}#mTiles button{font-size:12px}#mTiles span{padding:3px 5px}
   @media(max-width:420px){#shop h1{font-size:18px;line-height:22px;letter-spacing:-.4px}#shop .dtab{font-size:11px;letter-spacing:0}#shop .htop .wallet{gap:4px;padding:6px 8px}#shop .htop .wallet b{font-size:13px}.chip{font-size:19px}}
   .vsw #vsEarn:not(.hidden){display:flex;flex-direction:row;justify-content:center;flex-wrap:wrap;gap:8px 22px;padding:12px}.vsw #vsEarn .xprow{flex:1 0 100%;box-sizing:border-box}
+  /* characters */
+  .chars{display:grid;grid-template-columns:1fr 1fr;gap:10px}.char{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 0 14px;border:2px solid var(--navy);border-radius:16px;background:#fff;overflow:hidden;text-align:center}.char:hover{background:var(--mist)}.char.on{box-shadow:0 0 0 3px var(--ice)}
+  .char .pic{width:100%;height:clamp(150px,34vh,290px);display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(closest-side,#3f7fd0,#12294a 130%)}.char.dino .pic{background:radial-gradient(closest-side,#4c7fae,#12294a 130%)}.char .opic{width:94%;height:94%;max-width:none;max-height:none}
+  .char b{font:italic 800 20px/24px Archivo,Anton,sans-serif}.char small{font-size:13px;line-height:17px;color:var(--dim);padding:0 8px}
+  .styles .item .pic{height:136px;overflow:hidden}
+  @media(max-width:899px){.char .pic{height:128px}.char{padding-bottom:10px;gap:4px}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -778,6 +784,6 @@
   <div class="tpad" id="tg">GAS</div>
 </div>
 <div id="fade"></div>
-<script type="module" src="game.js?v=112"></script>
+<script type="module" src="game.js?v=113"></script>
 </body>
 </html>
