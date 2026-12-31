@@ -23,20 +23,20 @@ const SYM = {
 // ten track designs; every day three of them are on (each layout is also new every day)
 const DIFFS = {
   trk0: { name: 'Pine Circuit', tag: 'Hairpins + jumps', W: 6.2, len: 1630, kMin: 11, kMax: 13, rMin: 6, rMax: 10, wig: 8.5, grade: 0.12, ramps: 4, rocks: 0, gates: 0, pen: 0 },
-  trk1: { name: 'Ridge Run', tag: 'Big hills', W: 6.7, len: 1560, kMin: 9, kMax: 11, rMin: 6, rMax: 10, wig: 9, grade: 0.18, ramps: 3, rocks: 0, gates: 0, pen: 0 },
-  trk2: { name: 'Kicker Valley', tag: 'Jump park', W: 6.2, len: 1630, kMin: 10, kMax: 12, rMin: 6, rMax: 10, wig: 7.5, grade: 0.08, ramps: 7, rocks: 0, gates: 0, pen: 0 },
-  trk3: { name: 'Frost Snake', tag: 'Endless S-bends', W: 6.2, len: 1540, kMin: 9, kMax: 10, rMin: 6, rMax: 10, wig: 10.5, grade: 0.10, ramps: 2, rocks: 0, gates: 0, pen: 0 },
-  trk4: { name: 'Glacier Drop', tag: 'Steep + fast', W: 6.7, len: 1520, kMin: 9, kMax: 10, rMin: 6, rMax: 10, wig: 6.5, grade: 0.22, ramps: 2, rocks: 0, gates: 0, pen: 0 },
-  trk5: { name: 'Hairpin Hollow', tag: 'Tight corners', W: 6.2, len: 1620, kMin: 12, kMax: 13, rMin: 6, rMax: 10, wig: 5.5, grade: 0.10, ramps: 2, rocks: 0, gates: 0, pen: 0 },
-  trk6: { name: 'Avalanche Alley', tag: 'Hills + kickers', W: 6.2, len: 1560, kMin: 10, kMax: 11, rMin: 6, rMax: 10, wig: 7.5, grade: 0.17, ramps: 5, rocks: 0, gates: 0, pen: 0 },
-  trk7: { name: 'Blizzard Bends', tag: 'Narrow + twisty', W: 5.7, len: 1590, kMin: 11, kMax: 12, rMin: 6, rMax: 10, wig: 9.5, grade: 0.11, ramps: 3, rocks: 0, gates: 0, pen: 0 },
-  trk8: { name: 'Summit Sprint', tag: 'Fast sweepers', W: 6.7, len: 1520, kMin: 8, kMax: 9, rMin: 6, rMax: 10, wig: 7.5, grade: 0.14, ramps: 3, rocks: 0, gates: 0, pen: 0 },
+  trk1: { name: 'Suncrest Ridge', tag: 'Big hills', W: 6.7, len: 1560, kMin: 9, kMax: 11, rMin: 6, rMax: 10, wig: 9, grade: 0.18, ramps: 3, rocks: 0, gates: 0, pen: 0 },
+  trk2: { name: 'Gorge Bridge', tag: 'Jump park', W: 6.2, len: 1630, kMin: 10, kMax: 12, rMin: 6, rMax: 10, wig: 7.5, grade: 0.08, ramps: 7, rocks: 0, gates: 0, pen: 0 },
+  trk3: { name: 'Cedar Slalom', tag: 'Endless S-bends', W: 6.2, len: 1540, kMin: 9, kMax: 10, rMin: 6, rMax: 10, wig: 10.5, grade: 0.10, ramps: 2, rocks: 0, gates: 0, pen: 0 },
+  trk4: { name: 'Gondola Peak', tag: 'Steep + fast', W: 6.7, len: 1520, kMin: 9, kMax: 10, rMin: 6, rMax: 10, wig: 6.5, grade: 0.22, ramps: 2, rocks: 0, gates: 0, pen: 0 },
+  trk5: { name: 'Alpine Chalets', tag: 'Tight corners', W: 6.2, len: 1620, kMin: 12, kMax: 13, rMin: 6, rMax: 10, wig: 5.5, grade: 0.10, ramps: 2, rocks: 0, gates: 0, pen: 0 },
+  trk6: { name: 'Summit Station', tag: 'Hills + kickers', W: 6.2, len: 1560, kMin: 10, kMax: 11, rMin: 6, rMax: 10, wig: 7.5, grade: 0.17, ramps: 5, rocks: 0, gates: 0, pen: 0 },
+  trk7: { name: 'Frozen Lake Run', tag: 'Narrow + twisty', W: 5.7, len: 1590, kMin: 11, kMax: 12, rMin: 6, rMax: 10, wig: 9.5, grade: 0.11, ramps: 3, rocks: 0, gates: 0, pen: 0 },
+  trk8: { name: 'Glacier Cove', tag: 'Fast sweepers', W: 6.7, len: 1520, kMin: 8, kMax: 9, rMin: 6, rMax: 10, wig: 7.5, grade: 0.14, ramps: 3, rocks: 0, gates: 0, pen: 0 },
   trk9: { name: 'Icefall Loop', tag: 'A bit of everything', W: 6.2, len: 1590, kMin: 11, kMax: 12, rMin: 6, rMax: 10, wig: 8.5, grade: 0.16, ramps: 5, rocks: 0, gates: 0, pen: 0 },
 };
 const ALL_TRACKS = Object.keys(DIFFS);
-const TRACKS = (() => { // one track a day: all ten come around every ten days
+const TRACKS = (() => { // today's track: one of the eight sites on the map, a different one every day
   const d = new Date(), day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-  return [ALL_TRACKS[day % ALL_TRACKS.length]];
+  const on = ALL_TRACKS.filter((k) => k !== 'trk0' && k !== 'trk9'); return [on[day % on.length]];
 })();
 
 // ---------------------------------------------------------------- storage
@@ -2511,6 +2511,7 @@ function frame(now) {
   if (S.mode === 'loading' || !C) { renderer.render(scene, camera); return; }
   if (S.paused) { renderer.render(scene, camera); return; }
   if (shopStage(dt)) return;
+  if (S.mode === 'menu' && !$('parks').classList.contains('hidden')) return; // the map covers everything
   updateLift(dt);
   let sp = 0;
   if (S.mode === 'lift') {
@@ -2573,11 +2574,11 @@ function frame(now) {
   flakes.position.copy(camera.position); flakes.rotation.y += dt * 0.05;
   const fpos = flakes.geometry.attributes.position; for (let i = 0; i < fpos.count; i++) { let y = fpos.getY(i) - dt * 2.5; if (y < -40) y += 80; fpos.setY(i, y); } fpos.needsUpdate = true;
   if (S.mode !== 'lift' && S.mode !== 'menu' && C) { hud(sp); wrongWay(dt); }
-  renderer.render(scene, camera);
+  parkView(dt);
 }
 
 // ---------------------------------------------------------------- UI
-function showScreen(id) { if (STAGE.on && id !== 'shop') stageLeave(); for (const s of ['menu', 'results', 'board', 'shop', 'profile', 'vs', 'vsRes', 'modes']) $(s).classList.toggle('hidden', s !== id); if (id) $('hud').classList.add('hidden'); const tabs = id === 'menu' || id === 'profile'; $('mainTabs').classList.toggle('hidden', !tabs); if (tabs) for (const b of $('mainTabs').children) { const on = b.dataset.t === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } }
+function showScreen(id) { if (STAGE.on && id !== 'shop') stageLeave(); for (const s of ['menu', 'results', 'board', 'shop', 'profile', 'vs', 'vsRes', 'modes', 'parks']) $(s).classList.toggle('hidden', s !== id); if (id) $('hud').classList.add('hidden'); const tabs = id === 'menu' || id === 'profile'; $('mainTabs').classList.toggle('hidden', !tabs); if (tabs) for (const b of $('mainTabs').children) { const on = b.dataset.t === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } }
 function buildMenu() {
   const runs = store.get('runs.' + dayKey + '.' + S.diff + LAYOUT, []).slice().sort((a, b) => a.time - b.time);
   $('trackPick').innerHTML = TRACKS.map((k, n) => { const b = store.get('best.' + dayKey + '.' + k + LAYOUT, null); return `<button class="trk${k === S.diff ? ' sel' : ''}" data-k="${k}"><b class="ant">${n + 1} · ${DIFFS[k].name}</b><span>${DIFFS[k].tag}</span><span class="t">${b ? fmt(b.time) : 'no time yet'}</span></button>`; }).join('');
@@ -2643,6 +2644,7 @@ function menuScene(dt) {
   }
 }
 function openMenu() {
+  if (PK.busy) return;
   vsLeave();
   S.mode = 'menu'; buildMenu(); showScreen('menu'); audio.music('menu');
   if (!C || C.key !== S.diff || C.seed !== dayKey) { if (C) { clearWorld(); resetTrail(); } C = makeCourse(S.diff, dayKey); planLift(); buildTerrain(); buildGates(); populate(); buildFences(); buildRamps(); buildProps(); buildLift(); buildEggs(); }
@@ -2947,7 +2949,7 @@ function vsHud() {
 function openModes() { // PLAY NOW: pick how to ride
   showScreen('modes'); $('soloBtn').focus({ focusVisible: false });
 }
-$('soloBtn').onclick = () => { audio.init(); startCourse(false); }; $('modesBack').onclick = () => openMenu();
+$('soloBtn').onclick = () => { audio.init(); openParks(); }; $('modesBack').onclick = () => openMenu();
 $('vsBtn').onclick = () => vsOpen(); $('vsFriend').onclick = () => vsOpen(null, true); $('vsHost').onclick = vsHost; $('vsJoin').onclick = vsJoin; $('vsBack').onclick = () => { openMenu(); openModes(); };
 $('vsCode').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.code === 'Enter' || e.key === 'Enter') vsJoin(); }); $('vsCode').addEventListener('keyup', (e) => e.stopPropagation());
 $('vsShare').onclick = async () => { const url = location.origin + location.pathname + '?vs=' + VS.code; try { if (isTouch && navigator.share) await navigator.share({ title: 'SkiRun 1 vs 1', text: 'Race me! Room ' + VS.code, url }); else { await navigator.clipboard.writeText(url); vsMsg('Link copied. Send it to your friend.'); } } catch (e) { if (e.name !== 'AbortError') vsMsg('Tell your friend the code above.'); } };
@@ -2992,6 +2994,84 @@ $('vsStay').onclick = () => $('vsLeaveBox').classList.add('hidden'); $('vsGo').o
   btn.addEventListener('pointerdown', () => { for (const f of F) { const u = clamp(f.x / W, 0, 1); if (Math.random() < .6) f.y = top(u) - Math.random() * 5; f.kx = (Math.random() - .3) * 260; f.ky = -90 - Math.random() * 190; } }); // powder thrown up by a press
   requestAnimationFrame(draw);
 })();
+// ---- the winter park: a map with eight sites. Pick one and get pulled into it
+const PARKS = [
+  { k: 'trk1', x: 19.9, y: 13.5, r: 1, stars: 4, tags: 'BIG HILLS · LONG CLIMBS · RIDGE', icon: 'mountain' },
+  { k: 'trk3', x: 10.8, y: 33.6, r: 1, stars: 3, tags: 'PINE FOREST · ENDLESS S-BENDS · SLALOM', icon: 'slalom' },
+  { k: 'trk5', x: 15.8, y: 67.6, r: 1, stars: 4, tags: 'TIGHT CORNERS · HAIRPINS · SLOW DRIFTS', icon: 'village' },
+  { k: 'trk2', x: 38, y: 54.7, r: 1, stars: 5, tags: 'SEVEN JUMPS · CANYON GAP · DRIFT', icon: 'canyon' },
+  { k: 'trk4', x: 68.6, y: 19, r: 0, stars: 5, tags: 'STEEPEST DROP · FAST · PRO LINE', icon: 'jumps' },
+  { k: 'trk6', x: 91.5, y: 13, r: 0, stars: 5, tags: 'HIGH HILLS · FIVE JUMPS · POWDER', icon: 'mountain' },
+  { k: 'trk8', x: 65, y: 47.7, r: 0, stars: 3, tags: 'FAST SWEEPERS · WIDE TURNS · SPEED', icon: 'trees' },
+  { k: 'trk7', x: 95, y: 31.3, r: 0, stars: 4, tags: 'NARROW · TWISTY · LAKESIDE', icon: 'stadium' },
+];
+const PARK_ICON = {
+  mountain: '<path d="M3 19L9.500 6l4.500 7 3-4 4 10H3z" fill="currentColor"/>', slalom: '<path d="M6 4c6 2 8 6 2 9s-4 5 6 7" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round"/>',
+  canyon: '<path d="M4 6l6 6-6 6M12 6l6 6-6 6" stroke="currentColor" stroke-width="2.400" fill="none" stroke-linecap="round" stroke-linejoin="round"/>', jumps: '<path d="M3 18c5 0 8-3 11-9l7 9H3z" fill="currentColor"/>',
+  trees: '<path d="M12 3l-5 7h3l-4 6h12l-4-6h3l-5-7z" fill="currentColor"/>', village: '<path d="M3 12l9-7 9 7v8H3v-8z" stroke="currentColor" stroke-width="2" fill="none"/><path d="M9 14h6v6H9z" fill="currentColor"/>',
+  stadium: '<path d="M4 15h16l-1.500 4h-13L4 15zm2-6l3 3 3-4 3 4 3-3v6H6V9z" fill="currentColor"/>',
+};
+const PK = { sel: null, busy: false, dive: 9, frames: 0 }, PARK_AR = 781 / 539;
+const parkBest = (k) => store.get('best.' + dayKey + '.' + k + LAYOUT, null);
+function openParks() {
+  if (PK.busy) return; if (S.mode !== 'menu') openMenu();
+  showScreen('parks'); if (!PARKS.some((p) => p.k === PK.sel)) PK.sel = PARKS.some((p) => p.k === S.diff) ? S.diff : TRACKS[0];
+  $('pkPins').innerHTML = PARKS.map((p) => { const b = parkBest(p.k), pin = '<svg class="pkm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C8.130 2 5 5.130 5 9c0 5.250 7 13 7 13s7-7.750 7-13c0-3.870-3.130-7-7-7zm0 9.500A2.500 2.500 0 1 1 12 6.500a2.500 2.500 0 0 1 0 5z"/></svg>';
+    const card = `<span class="pkc"><i><svg viewBox="0 0 24 24" aria-hidden="true">${PARK_ICON[p.icon]}</svg></i><span><b>${DIFFS[p.k].name}</b><small>${b ? fmt(b.time) : (DIFFS[p.k].len / 1000).toFixed(1) + ' KM'}</small></span></span>`;
+    return `<button type="button" data-k="${p.k}" class="${p.r ? 'r' : 'l'}" style="left:${p.x}%;top:${p.y}%">${p.r ? pin + card : card + pin}</button>`; }).join('');
+  for (const e of $('pkPins').children) e.onclick = () => { if (PK.sel === e.dataset.k) parkGo(); else { audio.init(); audio.beep(760, .06); parkPick(e.dataset.k, true); } };
+  parkFit(); parkPick(PK.sel, false); $('pkSound').setAttribute('aria-pressed', audio.on);
+}
+function parkFit() { // the picture always covers its place; on a small screen it is bigger than the screen and can be dragged
+  const v = $('pkScroll'); if (!v.clientWidth) return; const w = Math.max(v.clientWidth, v.clientHeight * PARK_AR, 700), st = $('pkStage');
+  st.style.width = w + 'px'; st.style.height = w / PARK_AR + 'px'; st.style.setProperty('--k', clamp(w / 1050, .8, 1.35));
+}
+function parkPick(k, smoothly) {
+  const p = PARKS.find((q) => q.k === k), b = parkBest(k), v = $('pkScroll'), st = $('pkStage'); PK.sel = k;
+  for (const e of $('pkPins').children) { const on = e.dataset.k === k; e.classList.toggle('on', on); e.setAttribute('aria-pressed', on); }
+  $('pkName').textContent = DIFFS[k].name; $('pkStars').textContent = '★'.repeat(p.stars) + '☆'.repeat(5 - p.stars); $('pkStars').setAttribute('aria-label', 'Difficulty ' + p.stars + ' of 5');
+  $('pkLen').textContent = (DIFFS[k].len / 1000).toFixed(1) + ' KM'; $('pkTags').textContent = p.tags; $('pkPic').src = 'assets/map/' + k + '.webp';
+  $('pkFoot').textContent = b ? 'YOUR BEST TODAY ' + fmt(b.time) : 'NO TIME HERE YET TODAY';
+  v.scrollTo({ left: st.offsetWidth * p.x / 100 - v.clientWidth * (p.r ? .3 : .7), top: st.offsetHeight * p.y / 100 - v.clientHeight * .5, behavior: smoothly && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' });
+}
+function parkWhoosh() {
+  const c = audio.ctx; if (!c || !audio.on) return; const n = c.createBuffer(1, c.sampleRate * 1.6, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime; s.buffer = n; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(180, t); f.frequency.exponentialRampToValueAtTime(2600, t + 1.05); f.frequency.exponentialRampToValueAtTime(300, t + 1.6);
+  g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.55, t + 1.0); g.gain.exponentialRampToValueAtTime(.001, t + 1.6); s.connect(f).connect(g).connect(audio.master); s.start();
+}
+async function parkGo() {
+  if (PK.busy) return; PK.busy = true; audio.init(); parkWhoosh();
+  const p = PARKS.find((q) => q.k === PK.sel), r = $('pkStage').getBoundingClientRect(), z = $('pkZoom'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, white = $('pkWhite'), T = calm ? 350 : 1150;
+  $('parks').classList.add('go'); z.classList.remove('hidden'); white.classList.remove('hidden'); white.style.opacity = 0;
+  const box = $('pkScroll').getBoundingClientRect(), px = clamp(r.left + r.width * p.x / 100, box.left, box.right), py = clamp(r.top + r.height * p.y / 100, box.top, box.bottom);
+  white.style.background = `radial-gradient(circle at ${px}px ${py}px,#fff 0,#eef5ff 45%,#dbe9fb 100%)`;
+  if (!calm) { // several copies, each a little ahead of the other, make the pull look blurred outward from the pin
+    z.innerHTML = '<img src="assets/map/park_map.webp" alt="" decoding="sync">'.repeat(4);
+    [...z.children].forEach((e, i) => { Object.assign(e.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transformOrigin: `${px - r.left}px ${py - r.top}px`, opacity: [1, .5, .34, .25][i] });
+      e.animate([{ transform: 'scale(1) rotate(0)' }, { transform: `scale(${1.5 + i * .09}) rotate(${1.5 + i * .4}deg)`, offset: .45 }, { transform: `scale(${11 + i * 2.6}) rotate(${13 + i * 2}deg)` }], { duration: T, easing: 'cubic-bezier(.55,.02,.9,.5)', fill: 'forwards' }); });
+  }
+  const a = white.animate([{ opacity: 0 }, { opacity: 0, offset: calm ? 0 : .5 }, { opacity: 1 }], { duration: T, fill: 'forwards' });
+  await Promise.race([a.finished.catch(() => {}), new Promise((ok) => setTimeout(ok, T + 400))]); white.style.opacity = 1; a.cancel();
+  await new Promise((ok) => setTimeout(ok, 40)); // let the white reach the screen: building the site takes a moment
+  try {
+    S.diff = PK.sel; startCourse(false); // straight in: no preview, a fall from the sky down to the rider
+    resetRun(); $('hud').classList.remove('hidden', 'lifting'); $('liftHint').classList.add('hidden'); SK.root.visible = true; camDir = S.th; S.camSnap = true; S.mode = 'countdown'; S.countT = calm ? 3.2 : 4.6; $('count').textContent = '';
+    PK.dive = calm ? 9 : 0; PK.frames = 0;
+  } finally { z.classList.add('hidden'); z.innerHTML = ''; $('parks').classList.remove('go'); PK.busy = false; setTimeout(parkClear, 2500); }
+}
+function parkClear() { const w = $('pkWhite'); if (w.classList.contains('hidden') || w.dataset.off) return; w.dataset.off = 1; w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'ease-out' }).onfinish = () => { w.classList.add('hidden'); delete w.dataset.off; }; w.style.opacity = 0; }
+const _pkP = new THREE.Vector3(), _pkQ = new THREE.Quaternion(), _pkA = new THREE.Vector3(), _pkO = new THREE.Object3D();
+function parkView(dt) { // draws the picture; while falling into a site the camera comes down from high above
+  if (PK.frames < 3 && ++PK.frames === 3) parkClear();
+  if (PK.dive >= 1.5 || S.mode !== 'countdown') { PK.dive = 9; renderer.render(scene, camera); return; }
+  if (PK.frames >= 3) PK.dive += dt; const u = clamp(PK.dive / 1.5, 0, 1), e = 1 - (1 - u) ** 3;
+  _pkP.copy(camera.position); _pkQ.copy(camera.quaternion); _pkA.set(S.x - Math.sin(S.th) * 26, S.y + 74, S.z - Math.cos(S.th) * 26);
+  camera.position.lerpVectors(_pkA, _pkP, e); _pkO.position.copy(camera.position); const at = _pkA.set(S.x, S.y, S.z), up = camera.up; camera.up = up; camera.lookAt(at); camera.quaternion.slerp(_pkQ, smooth(.35, 1, u));
+  renderer.render(scene, camera); camera.position.copy(_pkP); camera.quaternion.copy(_pkQ);
+}
+addEventListener('resize', () => { if (!$('parks').classList.contains('hidden') && !PK.busy) { parkFit(); parkPick(PK.sel, false); } });
+$('pkGo').onclick = parkGo; $('pkBack').onclick = () => { if (!PK.busy) openModes(); }; $('resMap').onclick = openParks;
+$('pkSound').onclick = () => { audio.init(); audio.toggle(); $('pkSound').setAttribute('aria-pressed', audio.on); };
 // ---- shop screen
 let shopCat = 'board';
 // pictures of the real snowboard in every shop colour, rendered once with a small offscreen renderer
