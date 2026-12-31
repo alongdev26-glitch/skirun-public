@@ -1278,6 +1278,99 @@ function buildGates() {
   if (!PROPS.arch) { const p = trackPt(0, 0); banner(p.x, p.z, C.FW * 2 + 0.6, 'START  ·  FINISH', '#1d5fd1', yaw(0)); }
 }
 
+// ---------------------------------------------------------------- log cabin: every log, board and stone is built here
+let _cabin = null;
+function makeCabin() {
+  const W = 9, D = 6.4, R = .215, ST = .385, ROWS = 9, FY = .55, WT = FY + ROWS * ST, SL = .577, FR = D / 2 + 1.75, BK = D / 2 + .7, SX = W / 2 + .85, RIDGE = WT + D / 2 * SL + .2;
+  const seg = PHONE ? 8 : 12, r = mulberry(4242), wood = [], stone = [], glass = [], snow = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // kind: 0 board, 1 wall log (dark where it meets the next one), 2 loose log. The shader reads the place inside each piece
+  const put = (list, g, x, y, z, rx, ry, rz, kind = 0, tone = 1) => {
+    if (g.index) g = g.toNonIndexed(); const p = g.attributes.position, n = g.attributes.normal, L = new Float32Array(p.count * 4), K = new Float32Array(p.count * 2), sd = r() * 60;
+    for (let i = 0; i < p.count; i++) { L.set([p.getX(i), p.getY(i), p.getZ(i), sd], i * 4); K.set([kind + (Math.abs(n.getX(i)) > .9 && kind ? .5 : 0), tone * (.86 + (sd % 1) * .28)], i * 2); }
+    g.setAttribute('aL', new THREE.BufferAttribute(L, 4)); g.setAttribute('aK', new THREE.BufferAttribute(K, 2)); g.deleteAttribute('uv');
+    g.applyMatrix4(M.compose(V(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), V(1, 1, 1))); list.push(g);
+  };
+  const log = (len, rad, x, y, z, ry, kind = 1, tone = 1, rz = 0) => { if (len > .05) put(wood, new THREE.CylinderGeometry(rad * (.96 + r() * .08), rad * (.96 + r() * .08), len, seg).rotateZ(Math.PI / 2), x, y, z, 0, ry, rz, kind, tone); };
+  const board = (w, h, d, x, y, z, tone = 1, rx = 0, ry = 0, rz = 0) => put(wood, w >= h ? new THREE.BoxGeometry(w, h, d) : new THREE.BoxGeometry(h, w, d).rotateY(0), x, y, z, rx, ry, w >= h ? rz : rz + Math.PI / 2, 0, tone);
+  const roofY = (z) => RIDGE - Math.abs(z) * SL;
+  // openings: wall, centre, width, from, to
+  const OPEN = [['f', -1.9, 1.1, FY - .1, FY + 2.15], ['f', 1.45, 1.9, FY + .95, FY + 2.25], ['b', -1.6, 1.3, FY + .95, FY + 2.2], ['l', 0, 1.7, FY + .95, FY + 2.25], ['r', .35, 1.7, FY + .95, FY + 2.25]];
+  const row = (wall, y, a, b) => { // one log, cut where there is a door or a window
+    let parts = [[a, b]];
+    for (const [w, c, wd, y0, y1] of OPEN) if (w === wall && y > y0 - .05 && y < y1 + .05) parts = parts.flatMap(([p, q]) => [[p, Math.min(q, c - wd / 2)], [Math.max(p, c + wd / 2), q]].filter(([m, n]) => n - m > .05));
+    for (const [p, q] of parts) { const m = (p + q) / 2, l = q - p; if (wall === 'f' || wall === 'b') log(l, R, m, y, wall === 'f' ? D / 2 : -D / 2, 0); else log(l, R, wall === 'r' ? W / 2 : -W / 2, y, m, Math.PI / 2 * -1); }
+  };
+  for (let i = 0; i < ROWS; i++) { const y = FY + ST * (i + .5), e = .42 + r() * .08; row('f', y, -W / 2 - e, W / 2 + e); row('b', y, -W / 2 - e, W / 2 + e); if (i < ROWS - 1) for (const w of ['l', 'r']) row(w, y + ST / 2, -D / 2 - e, D / 2 + e); }
+  for (let y = WT; y < RIDGE - .3; y += ST) { const h = (RIDGE - .22 - y) / SL - .1; for (const w of ['l', 'r']) row(w, y, -h, h); } // gables
+  log(SX * 2 - .1, .17, 0, RIDGE - .32, 0, 0, 2, .8); for (const z of [-D / 2, D / 2, FR - .35]) log(SX * 2 - .1, .15, 0, roofY(z) - .34, z, 0, 2, .8); // beams under the roof
+  const ang = Math.atan(SL), slab = (z0, z1) => { const s = z1 > 0 ? 1 : -1, n = PHONE ? 6 : 9, len = Math.abs(z1) / Math.cos(ang); for (let i = 0; i < n; i++) { const w = SX * 2 / n; board(w - .015, .07, len, -SX + w * (i + .5), roofY(z1 / 2) - .1, z1 / 2, .72, s * ang); } };
+  slab(0, FR); slab(0, -BK);
+  for (const x of [-SX, SX]) for (const z of [FR, -BK]) { const s = z > 0 ? 1 : -1, len = Math.abs(z) / Math.cos(ang) + .05; put(wood, new THREE.BoxGeometry(len, .24, .07), x, roofY(z / 2) - .15, z / 2, 0, -Math.PI / 2 * s, -ang, 0, .62); }
+  for (const z of [FR, -BK]) board(SX * 2, .2, .06, 0, roofY(z) - .15, z, .62);
+  // porch: deck, posts with braces, rail and steps
+  const PZ = FR - .35; for (let i = 0; i < 9; i++) board(W + .3, .07, .2, 0, FY - .1, D / 2 + .1 + i * .215, .8 + r() * .15);
+  board(W + .3, .3, .07, 0, FY - .28, PZ + .25, .6);
+  const posts = [-W / 2 + .05, -2.75, -1.05, W / 2 - .05]; for (const x of posts) { const h = roofY(PZ) - .45 - FY; put(wood, new THREE.CylinderGeometry(.115, .125, h, seg).rotateZ(Math.PI / 2), x, FY + h / 2, PZ, 0, 0, Math.PI / 2, 2, .85); for (const s of [-1, 1]) if (Math.abs(x + s * .3) < W / 2) log(.7, .055, x + s * .24, roofY(PZ) - .7, PZ, 0, 2, .8, s * .8); }
+  for (const [a, b] of [[posts[0], posts[1]], [posts[2], posts[3]]]) { log(b - a, .06, (a + b) / 2, FY + .92, PZ, 0, 2, .9); log(b - a, .05, (a + b) / 2, FY + .22, PZ, 0, 2, .9); const n = Math.round((b - a) / .3); for (let i = 1; i < n; i++) put(wood, new THREE.CylinderGeometry(.032, .036, .7, 6).rotateZ(Math.PI / 2), a + (b - a) * i / n, FY + .57, PZ, 0, 0, Math.PI / 2, 2, .9); }
+  for (let i = 0; i < 3; i++) board(1.6, .08, .34, -1.9, FY - .28 - i * .19, PZ + .42 + i * .3, .8);
+  // windows and door
+  const side = { f: [0, D / 2], b: [Math.PI, D / 2], l: [-Math.PI / 2, W / 2], r: [Math.PI / 2, W / 2] };
+  OPEN.forEach(([w, c, wd, y0, y1], k) => {
+    const [ry, off] = side[w], cs = Math.cos(ry), sn = Math.sin(ry), cc = w === 'b' ? -c : w === 'r' ? -c : c;
+    const at = (list, g, x, y, z, kind, tone, rz = 0) => put(list, g, (cc + x) * cs + (off + z) * sn, y, -(cc + x) * sn + (off + z) * cs, 0, ry, rz, kind, tone);
+    const h = y1 - y0, m = (y0 + y1) / 2, bar = (a, b, d, x, y, z, t = .6) => a >= b ? at(wood, new THREE.BoxGeometry(a, b, d), x, y, z, 0, t) : at(wood, new THREE.BoxGeometry(b, a, d), x, y, z, 0, t, Math.PI / 2);
+    bar(wd + .34, .17, .14, 0, y1 + .05, .2); for (const s of [-1, 1]) bar(.16, h + .1, .14, s * (wd / 2 + .06), m, .2);
+    if (!k) { for (let i = 0; i < 5; i++) bar(wd / 5 - .012, h - .06, .07, (i - 2) * wd / 5, m, .06, .5 + r() * .12); for (const y of [y0 + .45, y1 - .45]) bar(wd - .06, .15, .04, 0, y, .11, .42); at(glass, new THREE.BoxGeometry(.05, .2, .05), wd / 2 - .16, m - .05, .16, 0, .02); return; }
+    at(glass, new THREE.BoxGeometry(wd, h, .02), 0, m, .02, 0, 1); bar(wd + .4, .1, .3, 0, y0 - .05, .24);
+    bar(.055, h, .06, 0, m, .07, .5); bar(wd, .05, .06, 0, m + h * .12, .07, .5); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) bar(.17, h + .06, .05, s * (wd / 2 + .24 + i * .185), m, .24, .45 + r() * .08); // shutters
+    const sg = new THREE.SphereGeometry(.5, 14, 6, 0, 6.283, 0, 1.571); sg.scale(wd + .3, .2, .3); at(snow, sg, 0, y0 - .005, .25, 0, 1);
+  });
+  // firewood under the front window
+  for (let k = 0, y = FY + .03; k < 4; k++) for (let i = 0; i < 9 - (k % 2); i++) log(.42, .085, .45 + (i + (k % 2) / 2) * .175, y + k * .152, D / 2 + .48, Math.PI / 2, 2, 1.15);
+  // stone footing and chimney
+  const rough = (g, a) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x + a * Math.sin(y * 7 + z * 5), y, z + a * Math.sin(y * 6 + x * 5)); } g.computeVertexNormals(); return g; };
+  put(stone, new THREE.BoxGeometry(W + .35, 2.6, D + .35), 0, FY - 1.32, 0, 0, 0, 0); put(stone, new THREE.BoxGeometry(W + .1, 2, 1.6), 0, FY - 1.32, D / 2 + .85, 0, 0, 0);
+  const CX = 2.5, CZ = -1.15, ct = RIDGE + 1.15; put(stone, rough(new THREE.BoxGeometry(1.05, ct - 2, .95, 5, 14, 5), .025), CX, 1 + ct / 2, CZ, 0, 0, 0); put(stone, new THREE.BoxGeometry(1.25, .16, 1.15), CX, ct + .05, CZ, 0, 0, 0);
+  // thick snow on the roof: one soft sheet over both sides, rounded and hanging at the edges
+  const bump = (x, z) => Math.sin(x * 1.7 + z * .6) * .35 + Math.sin(x * .8 - z * 1.9 + 2) * .4 + Math.sin(x * 3.1 + z * 2.7) * .15;
+  { const nx = PHONE ? 34 : 60, nz = PHONE ? 30 : 48, P = [], I = [], ex = SX + .1, z0 = -BK - .13, z1 = FR + .13;
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const ease = (t) => .5 - .5 * Math.cos(Math.PI * (t * .5 + .5 * t * t * (3 - 2 * t))), u = ease(i / nx), v = ease(j / nz); let x = -ex + 2 * ex * u, z = z0 + (z1 - z0) * v; const dx = Math.min(x + ex, ex - x), dz = Math.min(z - z0, z1 - z), d = Math.min(dx, dz), k = Math.sqrt(1 - (1 - clamp(d / .34, 0, 1)) ** 2);
+      const ry = RIDGE - Math.sqrt(z * z + .12) * SL + .1; P.push(x, ry - .13 + k * (.46 + .09 * bump(x, z)) - (1 - k) * .07 * (1 + bump(x * 2, z)), z); }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); put(snow, g, 0, 0, 0, 0, 0, 0); }
+  const heap = (x, y, z, a, h, b) => { const g = new THREE.SphereGeometry(1, 16, 7, 0, 6.283, 0, 1.571); g.scale(a, h, b); put(snow, g, x, y, z, 0, 0, 0); };
+  heap(CX, ct + .12, CZ, .62, .24, .57); heap(1.15, FY + .6, D / 2 + .5, .85, .13, .26); for (const [a, b] of [[posts[0], posts[1]], [posts[2], posts[3]]]) heap((a + b) / 2, FY + .95, PZ, (b - a) / 2 - .1, .09, .09);
+  for (let i = 0; i < 3; i++) heap(-1.9, FY - .24 - i * .19, PZ + .46 + i * .3, .78, .06, .15);
+  for (const z of [FR + .04, -BK - .04]) for (let i = 0; i < (PHONE ? 16 : 30); i++) { const l = .1 + r() * r() * .5; put(snow, new THREE.ConeGeometry(.026 + l * .035, l, 6).rotateX(Math.PI), (r() * 2 - 1) * (SX - .1), roofY(z) - .1 - l / 2, z, 0, 0, 0, 0, .5); } // icicles
+  const mat = (o, body, extra = '') => { const m = new THREE.MeshStandardMaterial(o); m.customProgramCacheKey = () => 'cabin' + body.length; m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aL; attribute vec2 aK; varying vec4 vL; varying vec2 vK; varying vec3 vO; varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = aL; vK = aK; vO = position; vN2 = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vL; varying vec2 vK; varying vec3 vO; varying vec3 vN2;' + NOISE).replace('#include <color_fragment>', '#include <color_fragment>\n' + body).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + extra); }; return m; };
+  const woodM = mat({ roughness: .86 }, `
+    float kd = floor(vK.x + .01), en = step(.3, fract(vK.x + .01)), rr = length(vL.yz);
+    vec3 q = vec3(vL.x * .9 + vL.w, vL.y * 11., vL.z * 11.);
+    float gr = fb(q), fine = vn(q * vec3(3., 4., 4.)), crk = smoothstep(.0, .05, abs(vn(vec3(vL.x * .7 + vL.w * 3., vL.yz * 8.)) - .5));
+    vec3 col = mix(vec3(.17, .085, .04), vec3(.46, .27, .14), gr * .8 + fine * .25) * (.62 + .38 * crk);
+    float kn = vn(vec3(vL.x * 2.2 + vL.w, vL.yz * 3.)); col *= 1. - .5 * smoothstep(.83, .92, kn);
+    vec3 ends = mix(vec3(.34, .2, .1), vec3(.62, .44, .26), .5 + .5 * sin(rr * 150. + fb(vec3(vL.yz * 9., vL.w)) * 7.)) * (.75 + .25 * smoothstep(.2, .0, abs(rr - .09)));
+    col = mix(col, ends, en);
+    if (kd == 1. && en < .5) col *= mix(1., .3, smoothstep(.62, .97, abs(vL.y) / max(rr, .001)));
+    float dust = smoothstep(.55, .9, normalize(vN2).y + (fb(vO * 6.) - .5) * .8) * (kd == 1. ? .55 * (1. - smoothstep(4.25, 4.5, abs(vO.x)) * -.6) * step(4.3, abs(vO.x)) : 0.);
+    diffuseColor.rgb = mix(col * vK.y, vec3(.88, .92, .98), clamp(dust, 0., 1.));`);
+  const stoneM = mat({ roughness: .95 }, `
+    vec3 an = abs(normalize(vN2)); vec2 g = an.x > an.z && an.x > an.y ? vO.zy : an.y > an.z ? vO.xz : vO.xy; g *= vec2(2.3, 3.4); g += .25 * vec2(vn(vec3(g, 1.)), vn(vec3(g, 5.)));
+    vec2 ip = floor(g), f = fract(g); float d1 = 9., d2 = 9., id = 0.;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); vec2 h = .15 + .7 * vec2(nh(vec3(ip + o, 2.7)), nh(vec3(ip + o, 9.1))); float d = length(o + h - f); if (d < d1) { d2 = d1; d1 = d; id = nh(vec3(ip + o, 4.4)); } else d2 = min(d2, d); }
+    float jt = smoothstep(.03, .14, d2 - d1);
+    vec3 st = mix(vec3(.2, .19, .185), vec3(.45, .42, .38), id) * (.6 + .7 * fb(vO * 7.));
+    diffuseColor.rgb = mix(vec3(.13, .125, .12), st, jt);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.88, .92, .98), smoothstep(.6, .9, normalize(vN2).y));`);
+  const snowM = mat({ roughness: .9 }, `diffuseColor.rgb = mix(vec3(.62, .78, .92), vec3(.9, .935, .985), smoothstep(.45, .95, vK.y)) * (.95 + .08 * vn(vO * 9.));`);
+  const glassM = mat({ roughness: .12, metalness: 0, envMapIntensity: 1.2 }, 'diffuseColor.rgb = vec3(.05, .045, .04);', `
+    if (vK.y > .5) { float cur = smoothstep(.45, .8, abs(vL.x)) , fo = .5 + .5 * sin(vL.x * 42.); totalEmissiveRadiance += mix(vec3(1., .62, .27) * (.75 - .35 * abs(vL.y) + .25 * vn(vL.xyz * 3. + vL.w)), vec3(.62, .3, .16) * (.55 + .3 * fo), cur) * .85; }`);
+  _cabin = [[wood, woodM], [stone, stoneM], [snow, snowM], [glass, glassM]].map(([l, m]) => { const g = mergeGeometries(l); g.computeBoundingSphere(); return { geo: g, mat: m }; });
+  return _cabin;
+}
+
 // starting hut + top lift station + bottom station
 function boxM(w, h, d, color, x, y, z, parent) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: .8 })); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
 function station(x, z, flip, yaw = 0, cableY = null) {
@@ -1286,8 +1379,7 @@ function station(x, z, flip, yaw = 0, cableY = null) {
   if (PROPS.shack) { // the cabin from the folder as the station house
     const cab = new THREE.Group(); for (const pt of PROPS.shack) cab.add(propMesh(pt.geo, pt.mat)); cab.scale.setScalar(0.6); cab.position.y = -0.2; cab.rotation.y = flip > 0 ? 0 : Math.PI; g.add(cab);
   } else {
-    boxM(12, 4, 9, '#7b4a2e', 0, 2, 0, g);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(9, 3.2, 4), new THREE.MeshStandardMaterial({ color: '#f3f6fb', roughness: .9 })); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.75); roof.position.y = 5.6; roof.castShadow = true; g.add(roof);
+    const cab = new THREE.Group(); for (const pt of _cabin || makeCabin()) cab.add(propMesh(pt.geo, pt.mat)); cab.scale.setScalar(1.05); { const hs = [[-4, -4], [4, -4], [-4, 4], [4, 4], [0, 0]].map(([dx, dz]) => C.H(x + dx, z + dz) - y); cab.position.set(0, (hs.reduce((a, b) => a + b) / 5 + Math.max(...hs)) / 2 - .05, flip * 2.3); } cab.rotation.y = flip > 0 ? Math.PI : 0; g.add(cab); // porch towards the track
   }
   const top = cableY != null ? cableY - y : 9;
   boxM(1.6, top, 1.6, '#555c66', 0, top / 2, flip * 7.5, g);
